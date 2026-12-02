@@ -1,0 +1,42 @@
+import { Navigate, Route, Routes } from "react-router-dom"
+
+import { AppShell } from "@/components/layout/app-shell"
+import { ProtectedRoute } from "@/features/auth/protected-route"
+import { LoginPage } from "@/features/auth/login-page"
+import { DashboardPage } from "@/features/dashboard/dashboard-page"
+import { OnboardingPage } from "@/features/onboarding/onboarding-page"
+import { IdentityPage } from "@/features/identity/identity-page"
+import { DimensionsPage } from "@/features/dimensions/dimensions-page"
+import { GoalsPage } from "@/features/goals/goals-page"
+import { HabitsPage } from "@/features/habits/habits-page"
+import { JournalPage } from "@/features/journal/journal-page"
+import { CoachPage } from "@/features/coach/coach-page"
+import { ProgressPage } from "@/features/analytics/progress-page"
+import { ProjectsPage } from "@/features/projects/projects-page"
+import { ReviewsPage } from "@/features/reviews/reviews-page"
+import { SettingsPage } from "@/features/settings/settings-page"
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route element={<AppShell />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="/identity" element={<IdentityPage />} />
+          <Route path="/dimensions" element={<DimensionsPage />} />
+          <Route path="/goals" element={<GoalsPage />} />
+          <Route path="/habits" element={<HabitsPage />} />
+          <Route path="/journal" element={<JournalPage />} />
+          <Route path="/coach" element={<CoachPage />} />
+          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/reviews" element={<ReviewsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

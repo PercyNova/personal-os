@@ -1,0 +1,48 @@
+from app.models.audit import AuditEvent
+from app.models.base import BaseTable, touch, utcnow
+from app.models.coach import AIInteraction, CoachingRecommendation, Review
+from app.models.dimensions import (
+    DEFAULT_DIMENSIONS,
+    Assessment,
+    DimensionCategory,
+    LifeDimension,
+)
+from app.models.goals import Goal, Milestone
+from app.models.habits import Habit, HabitGoalLink, HabitLog
+from app.models.identity import IdentityAttribute, PersonalProfile, PersonalValue
+from app.models.journal import JournalEntry, JournalEntryDimension
+from app.models.knowledge import Resource, ResourceNote
+from app.models.projects import LifeProject, ProjectGoalLink, ProjectTask
+from app.models.settings import UserSettings
+from app.models.user import User
+
+__all__ = [
+    "AIInteraction",
+    "Assessment",
+    "AuditEvent",
+    "BaseTable",
+    "CoachingRecommendation",
+    "DEFAULT_DIMENSIONS",
+    "DimensionCategory",
+    "Goal",
+    "Habit",
+    "HabitGoalLink",
+    "HabitLog",
+    "IdentityAttribute",
+    "JournalEntry",
+    "JournalEntryDimension",
+    "LifeDimension",
+    "LifeProject",
+    "Milestone",
+    "PersonalProfile",
+    "PersonalValue",
+    "ProjectGoalLink",
+    "ProjectTask",
+    "Resource",
+    "ResourceNote",
+    "Review",
+    "User",
+    "UserSettings",
+    "touch",
+    "utcnow",
+]

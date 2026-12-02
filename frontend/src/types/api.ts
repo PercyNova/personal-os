@@ -1,0 +1,320 @@
+export interface Page<T> {
+  data: T[]
+  count: number
+}
+
+export interface User {
+  id: string
+  email: string
+  full_name: string | null
+  is_active: boolean
+  is_superuser: boolean
+  created_at: string
+}
+
+export interface Profile {
+  id: string
+  display_name: string | null
+  timezone: string
+  current_identity_statement: string | null
+  desired_identity_statement: string | null
+  onboarding_step: number
+  onboarding_completed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface LifeDimension {
+  id: string
+  code: string
+  name: string
+  description: string
+  default_categories: string[]
+  position: number
+}
+
+export interface Assessment {
+  id: string
+  dimension_id: string
+  category_id: string | null
+  assessment_type: string
+  score: number | null
+  unit: string | null
+  qualitative_notes: string | null
+  period_start: string | null
+  period_end: string | null
+  source: string
+  status: string
+  superseded_by_id: string | null
+  supersede_reason: string | null
+  created_at: string
+}
+
+export interface IdentityAttribute {
+  id: string
+  category: string
+  statement: string
+  description: string | null
+  source: string
+  confidence: number | null
+  verification_status: string
+  status: string
+  evidence: string | null
+  established_at: string | null
+  superseded_by_id: string | null
+  created_at: string
+}
+
+export interface PersonalValue {
+  id: string
+  name: string
+  description: string | null
+  priority: number
+  status: string
+  created_at: string
+}
+
+export interface Goal {
+  id: string
+  title: string
+  description: string | null
+  dimension_id: string | null
+  goal_type: string
+  status: string
+  priority: number
+  start_date: string | null
+  target_date: string | null
+  measurement_method: string | null
+  baseline_value: number | null
+  target_value: number | null
+  current_value: number | null
+  completion_evidence: string | null
+  completed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Milestone {
+  id: string
+  goal_id: string
+  title: string
+  description: string | null
+  status: string
+  due_date: string | null
+  completed_at: string | null
+  position: number
+}
+
+export interface GoalDetail extends Goal {
+  milestones: Milestone[]
+}
+
+export interface HabitStats {
+  habit_id: string
+  window_start: string
+  window_end: string
+  expected: number
+  completed: number
+  partial: number
+  skipped: number
+  missed: number
+  adherence_percent: number
+  current_streak: number
+  longest_streak: number
+}
+
+export interface Habit {
+  id: string
+  title: string
+  description: string | null
+  dimension_id: string | null
+  schedule_type: string
+  target_frequency: number
+  period: string
+  days_of_week: number[] | null
+  start_date: string | null
+  end_date: string | null
+  is_active: boolean
+  reminder_time: string | null
+  created_at: string
+}
+
+export interface HabitWithStats extends Habit {
+  stats: HabitStats | null
+  today_status: string | null
+}
+
+export interface HabitLog {
+  id: string
+  habit_id: string
+  log_date: string
+  status: string
+  value: number | null
+  note: string | null
+  skip_reason: string | null
+  created_at: string
+}
+
+export interface JournalEntry {
+  id: string
+  entry_date: string
+  entry_type: string
+  title: string | null
+  content: string
+  mood: number | null
+  prompt_responses: Record<string, unknown> | null
+  ai_processing_allowed: boolean
+  dimension_ids: string[]
+  created_at: string
+  updated_at: string
+}
+
+export interface ProjectTask {
+  id: string
+  project_id: string
+  title: string
+  description: string | null
+  status: string
+  due_date: string | null
+  completed_at: string | null
+  position: number
+}
+
+export interface Project {
+  id: string
+  title: string
+  description: string | null
+  status: string
+  start_date: string | null
+  target_date: string | null
+  resources: string | null
+  completed_at: string | null
+  created_at: string
+  goal_ids: string[]
+  task_count: number
+  tasks_done: number
+}
+
+export interface ProjectDetail extends Project {
+  tasks: ProjectTask[]
+}
+
+export interface Recommendation {
+  id: string
+  interaction_id: string | null
+  dimension_id: string | null
+  goal_id: string | null
+  observation: string
+  evidence: string
+  evidence_refs: EvidenceRef[]
+  interpretation: string
+  recommended_action: string
+  expected_outcome: string
+  evaluation_period_days: number
+  status: string
+  decided_at: string | null
+  decision_note: string | null
+  evaluated_at: string | null
+  evaluation_outcome: string | null
+  created_at: string
+}
+
+export interface EvidenceRef {
+  entity_type: string
+  entity_id: string
+  occurred_on: string | null
+  summary: string
+}
+
+export interface DimensionScore {
+  dimension_id: string
+  code: string
+  name: string
+  latest_score: number | null
+  previous_score: number | null
+  delta: number | null
+  active_goals: number
+  active_habits: number
+  adherence_7d: number | null
+}
+
+export interface DashboardSummary {
+  as_of: string
+  active_goals: number
+  pending_recommendations: number
+  journal_logged_today: boolean
+  habits_due_today: number
+  habits_completed_today: number
+  consistency_7d: number
+  dimensions: DimensionScore[]
+  upcoming_milestones: Milestone[]
+  focus_goals: Goal[]
+}
+
+export interface TrendPoint {
+  period_start: string
+  expected: number
+  completed: number
+  adherence_percent: number
+}
+
+export interface ProgressReport {
+  period_start: string
+  period_end: string
+  habit_trend: TrendPoint[]
+  goals_completed: number
+  goals_active: number
+  journal_entries: number
+  recommendations_accepted: number
+  recommendations_evaluated: number
+  dimension_changes: DimensionScore[]
+}
+
+export interface Review {
+  id: string
+  period_type: string
+  period_start: string
+  period_end: string
+  summary: string
+  findings: ReviewFinding[]
+  status: string
+  created_at: string
+}
+
+export interface ReviewFinding {
+  severity: string
+  area: string
+  finding: string
+  suggested_action: string
+}
+
+export interface UserSettings {
+  ai_mode: string
+  ai_model: string | null
+  allow_journal_ai: boolean
+  allow_ai_analysis: boolean
+  notification_preferences: Record<string, unknown>
+  theme: string
+  week_starts_on: number
+}
+
+export interface ContextPreview {
+  ai_mode: string
+  includes_journal: boolean
+  dimension_count: number
+  active_goal_count: number
+  habit_count: number
+  journal_entry_count: number
+  recommendation_count: number
+  generated_at: string
+}
+
+export interface CoachRunResult {
+  interaction_id: string | null
+  provider: string
+  model: string
+  ai_mode: string
+  available: boolean
+  message: string
+  recommendations: Recommendation[]
+}
