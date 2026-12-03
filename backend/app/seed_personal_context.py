@@ -6,12 +6,13 @@ It is safe to run more than once.
 """
 
 import logging
+from datetime import date
 
 from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.db import engine
-from app.models import IdentityAttribute, PersonalProfile, User
+from app.models import IdentityAttribute, JournalEntry, PersonalProfile, User
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +107,113 @@ SEED_ATTRIBUTES = [
         "May prefer sustainable progress and adaptable systems over short-lived intensity.",
         "Hypothesis inferred from repeated requests for sustainable, maintainable approaches; must be confirmed or rejected.",
     ),
+    (
+        "emerging",
+        "Has identified a gap between understanding personal problems and taking action to change them.",
+        "Reflected directly in a 24 September 2026 conversation; dated observation, not a permanent trait.",
+    ),
+    (
+        "emerging",
+        "Has expressed a desire to build discipline around doing what matters, rather than depending on motivation.",
+        "Reflected directly in a 24 September 2026 conversation; owner review required.",
+    ),
+    (
+        "emerging",
+        "Has described allowing a difficult emotional day to be felt without treating it as representative of life as a whole.",
+        "Reflected in a 5 November 2026 conversation; owner review required.",
+    ),
+    (
+        "emerging",
+        "Has said that talking and listening can make loneliness feel less heavy.",
+        "Reflected directly in a 5 November 2026 conversation; owner review required.",
+    ),
+]
+
+
+# Concise reconstructions of earlier conversations, not verbatim diary entries.
+SEED_REFLECTIONS = [
+    {
+        "entry_date": "2026-09-24",
+        "entry_type": "free_writing",
+        "title": "Self-awareness and the gap between insight and action",
+        "content": (
+            "In a conversation on 24 September 2026, the owner reflected that "
+            "being highly self-aware does not, by itself, change the situation "
+            "a person remains in. They said that over the previous month or two, "
+            "after opening up about personal matters, they had noticed they were "
+            "still sitting in the same place. They described the realization "
+            "with the words: 'I realized that I am in a burning house and I just "
+            "carried on sitting there.' The reflection concerned the gap between "
+            "recognizing that something is wrong and taking action to address it "
+            "or leave the situation. This is a historical reflection, not a "
+            "diagnosis or a claim that the pattern is permanent."
+        ),
+        "source_quotes": [
+            "high self-awareness does not kind of mitigate the fact that you are still in that place",
+            "I realized that I am in a burning house and I just carried on sitting there",
+        ],
+    },
+    {
+        "entry_date": "2026-09-24",
+        "entry_type": "lesson",
+        "title": "Choosing discipline over waiting for motivation",
+        "content": (
+            "On 24 September 2026, the owner asked to rethink their approach "
+            "around discipline rather than motivation. They wanted to become "
+            "accustomed to doing what is needed to achieve their goals, instead "
+            "of depending on feeling motivated first. They also wanted a short, "
+            "visible reminder that could help keep this intention present."
+        ),
+        "source_quotes": ["discipline—not motivation-driven"],
+    },
+    {
+        "entry_date": "2026-09-24",
+        "entry_type": "free_writing",
+        "title": "Self-image and wanting genuine confidence",
+        "content": (
+            "Earlier personal reflections described dissatisfaction with "
+            "appearance and discomfort with body image. The owner described "
+            "their confidence as feeling 'fake' and expressed a wish to care "
+            "for their body, feel more comfortable in it, and develop confidence "
+            "that feels genuine rather than performed. This entry intentionally "
+            "does not import measurements, weight figures, or medical details. "
+            "It is reconstructed from prior conversation context and should "
+            "be reviewed by the owner."
+        ),
+        "source_quotes": ["fake"],
+    },
+    {
+        "entry_date": "2026-11-05",
+        "entry_type": "emotional_checkin",
+        "title": "Loneliness, blue days, and not letting one day define everything",
+        "content": (
+            "On 5 November 2026, the owner described how they respond when "
+            "feeling lonely or having a 'blue day.' They use a 90-day paper "
+            "tracker and mark difficult days, while reminding themselves that "
+            "one day does not determine the whole picture. They said they feel "
+            "the emotion for around ten minutes and then carry on. They also "
+            "said that talking and listening can make loneliness feel less "
+            "heavy. This records the strategy they described, not an assumption "
+            "that difficult feelings should always be suppressed or passed over."
+        ),
+        "source_quotes": [
+            "when I feel like that (loneliness and/or a day blue day)",
+            "one day doesn’t matter",
+        ],
+    },
+    {
+        "entry_date": "2026-11-05",
+        "entry_type": "lesson",
+        "title": "Showing care through small daily conversations",
+        "content": (
+            "On 5 November 2026, the owner discussed supporting a friend by "
+            "checking in near the end of the day and asking what they enjoyed "
+            "or what made them happy. They wanted the wording to feel warm and "
+            "intimate. This is an example of the kind of everyday connection "
+            "and care they wanted to offer someone."
+        ),
+        "source_quotes": [],
+    },
 ]
 
 def main() -> None:
@@ -158,12 +266,53 @@ def main() -> None:
             )
             added += 1
 
+        reflections_added = 0
+        reflections_existing = 0
+        for reflection in SEED_REFLECTIONS:
+            entry_date = date.fromisoformat(reflection["entry_date"])
+            match = session.exec(
+                select(JournalEntry).where(
+                    JournalEntry.user_id == owner.id,
+                    JournalEntry.entry_date == entry_date,
+                    JournalEntry.title == reflection["title"],
+                )
+            ).first()
+            if match:
+                reflections_existing += 1
+                continue
+
+            session.add(
+                JournalEntry(
+                    user_id=owner.id,
+                    entry_date=entry_date,
+                    entry_type=reflection["entry_type"],
+                    title=reflection["title"],
+                    content=reflection["content"],
+                    mood=None,
+                    prompt_responses={
+                        "source": "prior_chat_conversation",
+                        "reconstruction": True,
+                        "verbatim_transcript": False,
+                        "source_date": reflection["entry_date"],
+                        "source_quotes": reflection["source_quotes"],
+                        "review_note": (
+                            "Reconstructed from prior conversation context. "
+                            "Review and edit before treating as a complete record."
+                        ),
+                    },
+                    ai_processing_allowed=False,
+                )
+            )
+            reflections_added += 1
+
         session.commit()
 
     print(
         f"Personal context import complete: {added} attributes added, "
-        f"{existing} matching attributes already existed. "
-        "All imported attributes remain unverified."
+        f"{existing} matching attributes already existed; "
+        f"{reflections_added} historical reflections added, "
+        f"{reflections_existing} already existed. "
+        "Attributes remain unverified and journal entries have AI processing disabled."
     )
 
 
