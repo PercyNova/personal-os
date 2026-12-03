@@ -49,6 +49,38 @@ These are useful hypotheses, not established personality traits:
 - The owner seems to prefer sustainable progress and systems that can evolve over time rather than short-lived intensity.
 - A recurring development theme is translating broad ambitions or messy problems into clear structures, decisions and manageable next steps.
 
+## Personal awareness and emotional history
+
+The following dated reflections were reconstructed from prior conversations. They are stored as historical journal entries, not as diagnoses, fixed personality traits, or verbatim transcripts.
+
+### 24 September 2026 — Self-awareness and action
+
+The owner reflected that self-awareness alone does not change the situation a person remains in. After opening up about personal matters over the previous month or two, they noticed they were still in the same place. Their metaphor was: "I realized that I am in a burning house and I just carried on sitting there." The reflection concerned the gap between recognizing a problem and taking action to address it.
+
+### 24 September 2026 — Discipline rather than motivation
+
+The owner wanted to approach change through discipline rather than waiting for motivation, becoming accustomed to doing what is needed to achieve goals. They also wanted a short, visible reminder of this intention.
+
+### 24 September 2026 — Self-image and confidence
+
+Earlier conversation context records dissatisfaction with appearance and discomfort with body image. The owner described their confidence as feeling "fake" and expressed wanting to care for their body and develop confidence that feels genuine. No measurements, weight figures, or medical details are included in this import. This summary is reconstructed and should be reviewed.
+
+### 5 November 2026 — Loneliness and difficult days
+
+The owner described using a 90-day paper tracker to mark days affected by loneliness or a "blue day." Their reminder was that "one day doesn’t matter." They said they allow themselves to feel it for around ten minutes and then carry on, and that talking and listening can make loneliness feel less heavy. This records the strategy they described; it should not be interpreted as a rule that difficult emotions must be suppressed.
+
+### 5 November 2026 — Supporting a friend
+
+The owner discussed checking in with a friend near the end of the day by asking what they enjoyed or what made them happy. They wanted the question to feel warm and intimate.
+
+### Data handling for these reflections
+
+- Imported as dated journal entries, not confirmed identity attributes.
+- Clearly marked as reconstructed from earlier conversation context; they are not full transcripts.
+- Exact phrases are preserved only where the prior conversation record supplied them.
+- Journal entries have ai_processing_allowed set to false by default.
+- The owner can edit or delete the entries. They should be reviewed before being treated as a complete emotional history.
+
 ## Deliberately not pre-filled
 
 The seed does not create:
