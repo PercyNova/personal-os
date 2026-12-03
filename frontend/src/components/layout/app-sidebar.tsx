@@ -21,22 +21,24 @@ export function AppSidebar() {
   const { user, logout } = useAuth()
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <div className="flex items-center gap-2 px-1 py-1.5">
-          <div className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-md text-[11px] font-bold">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border/80">
+      <SidebarHeader className="px-3 pb-3 pt-5">
+        <div className="flex items-center gap-3 rounded-xl bg-sidebar-accent/70 px-2.5 py-3">
+          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-sidebar-primary text-[11px] font-bold tracking-wide text-sidebar-primary-foreground shadow-sm">
             OS
           </div>
           <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="text-sm font-semibold">Personal OS</span>
-            <span className="text-muted-foreground text-[11px]">Private workspace</span>
+            <span className="text-sm font-semibold tracking-tight">Personal OS</span>
+            <span className="text-sidebar-foreground/60 text-[11px]">A space to grow</span>
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="px-2">
         {NAV_GROUPS.map((group) => (
-          <SidebarGroup key={group.title}>
-            <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+          <SidebarGroup key={group.title} className="py-2">
+            <SidebarGroupLabel className="px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/50">
+              {group.title}
+            </SidebarGroupLabel>
             <SidebarMenu>
               {group.items.map((item) => (
                 <SidebarMenuItem key={item.url}>
@@ -44,9 +46,10 @@ export function AppSidebar() {
                     asChild
                     isActive={pathname === item.url}
                     tooltip={item.title}
+                    className="my-0.5 h-9 rounded-lg px-3 text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:font-semibold data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm"
                   >
                     <NavLink to={item.url} end>
-                      <item.icon />
+                      <item.icon className="size-[17px]" />
                       <span>{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
@@ -56,10 +59,10 @@ export function AppSidebar() {
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border/70 p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Sign out" onClick={logout}>
+            <SidebarMenuButton tooltip="Sign out" onClick={logout} className="h-10 rounded-lg px-3 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
               <LogOut />
               <span className="truncate">{user?.email ?? "Sign out"}</span>
             </SidebarMenuButton>
