@@ -101,6 +101,24 @@ export function IdentityPage() {
     onError: (error) => toast.error(errorMessage(error)),
   })
 
+  const verifyAttribute = useMutation({
+    mutationFn: async ({
+      id,
+      decision,
+    }: {
+      id: string
+      decision: "confirmed" | "rejected"
+    }) =>
+      api.post<IdentityAttribute>(
+        `/identity/attributes/${id}/verify?decision=${decision}`,
+      ),
+    onSuccess: () => {
+      toast.success("Attribute review saved")
+      queryClient.invalidateQueries({ queryKey: ["identity", "attributes"] })
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
   const archiveAttribute = useMutation({
     mutationFn: async (id: string) => api.delete(`/identity/attributes/${id}`),
     onSuccess: () => {
@@ -232,6 +250,7 @@ export function IdentityPage() {
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
                       <StatusBadge status={attribute.category} />
+                      <StatusBadge status={attribute.verification_status} />
                       <span className="text-muted-foreground text-xs">
                         {attribute.source === "ai"
                           ? "AI suggestion"
@@ -245,13 +264,45 @@ export function IdentityPage() {
                       </p>
                     ) : null}
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => archiveAttribute.mutate(attribute.id)}
-                  >
-                    Archive
-                  </Button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1">
+                    {attribute.verification_status === "unverified" ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={verifyAttribute.isPending}
+                          onClick={() =>
+                            verifyAttribute.mutate({
+                              id: attribute.id,
+                              decision: "confirmed",
+                            })
+                          }
+                        >
+                          Confirm
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={verifyAttribute.isPending}
+                          onClick={() =>
+                            verifyAttribute.mutate({
+                              id: attribute.id,
+                              decision: "rejected",
+                            })
+                          }
+                        >
+                          Reject
+                        </Button>
+                      </>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => archiveAttribute.mutate(attribute.id)}
+                    >
+                      Archive
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
