@@ -154,4 +154,33 @@
   [data-slot="progress-indicator"] {
     background: var(--primary);
   }
+  .dashboard-stats > [data-slot="card"]:nth-child(1) {
+    background: oklch(0.96 0.025 145 / 0.72);
+    border-color: oklch(0.88 0.04 145);
+  }
+  .dashboard-stats > [data-slot="card"]:nth-child(2) {
+    background: oklch(0.96 0.025 88 / 0.78);
+    border-color: oklch(0.89 0.04 88);
+  }
+  .dashboard-stats > [data-slot="card"]:nth-child(3) {
+    background: oklch(0.96 0.025 35 / 0.65);
+    border-color: oklch(0.89 0.04 45);
+  }
+  .dashboard-stats > [data-slot="card"]:nth-child(4) {
+    background: oklch(0.96 0.025 285 / 0.62);
+    border-color: oklch(0.89 0.035 285);
+  }
+  .dark .dashboard-stats > [data-slot="card"] {
+    background: var(--card);
+    border-color: var(--border);
+  }
+  .dimension-progress-0 [data-slot="progress-indicator"] { background: oklch(0.53 0.09 150); }
+  .dimension-progress-1 [data-slot="progress-indicator"] { background: oklch(0.67 0.09 80); }
+  .dimension-progress-2 [data-slot="progress-indicator"] { background: oklch(0.63 0.075 285); }
+  .dimension-progress-3 [data-slot="progress-indicator"] { background: oklch(0.67 0.1 35); }
+  .dimension-progress-4 [data-slot="progress-indicator"] { background: oklch(0.65 0.08 205); }
+  .dimension-progress-5 [data-slot="progress-indicator"] { background: oklch(0.62 0.075 165); }
+  .dimension-progress-6 [data-slot="progress-indicator"] { background: oklch(0.68 0.08 55); }
+  .dimension-progress-7 [data-slot="progress-indicator"] { background: oklch(0.64 0.07 250); }
+
 }
