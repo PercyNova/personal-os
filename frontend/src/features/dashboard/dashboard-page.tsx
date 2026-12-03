@@ -33,10 +33,10 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Command centre"
-        description="What is true today, what you committed to, and what deserves attention next."
+        title="Your life, in progress."
+        description="A clear view of where you are, what matters today, and the small steps moving you forward."
         actions={
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="rounded-full border-primary/25 bg-card/70">
             <Link to="/coach">
               <Sparkles /> Growth companion
             </Link>
@@ -45,7 +45,7 @@ export function DashboardPage() {
       />
 
       {needsOnboarding ? (
-        <div className="border-primary/30 bg-primary/5 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="border-primary/30 bg-primary/5 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-medium">Your baseline is incomplete</p>
             <p className="text-muted-foreground text-sm">
@@ -70,7 +70,7 @@ export function DashboardPage() {
 
       {dashboard.data ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="dashboard-stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Active goals" value={dashboard.data.active_goals} />
             <StatCard
               label="Consistency (7 days)"
@@ -101,24 +101,24 @@ export function DashboardPage() {
               title="Development overview"
               description="Latest confirmed assessment per dimension."
             >
-              <div className="space-y-3">
-                {dashboard.data.dimensions.map((dimension) => (
-                  <div key={dimension.dimension_id} className="space-y-1">
+              <div className="space-y-4">
+                {dashboard.data.dimensions.map((dimension, index) => (
+                  <div key={dimension.dimension_id} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <span className="font-medium">
-                        <span className="text-muted-foreground mr-2 font-mono text-xs">
+                        <span className="text-muted-foreground mr-2 font-mono text-[10px]">
                           {dimension.code}
                         </span>
                         {dimension.name}
                       </span>
-                      <span className="tabular-nums">
+                      <span className="tabular-nums font-medium">
                         {dimension.latest_score ?? "—"}
                         {dimension.delta !== null ? (
                           <span
                             className={
                               dimension.delta >= 0
-                                ? "ml-2 text-xs text-emerald-500"
-                                : "ml-2 text-xs text-amber-500"
+                                ? "ml-2 text-xs text-emerald-600 dark:text-emerald-400"
+                                : "ml-2 text-xs text-amber-600 dark:text-amber-400"
                             }
                           >
                             {dimension.delta > 0 ? "+" : ""}
@@ -133,6 +133,7 @@ export function DashboardPage() {
                           ? dimension.latest_score * 10
                           : 0
                       }
+                      className={`h-2 dimension-progress dimension-progress-${index % 8}`}
                     />
                   </div>
                 ))}
@@ -144,7 +145,7 @@ export function DashboardPage() {
                 title="Focus goals"
                 description="Highest priority active commitments."
                 actions={
-                  <Button asChild variant="ghost" size="sm">
+                  <Button asChild variant="ghost" size="sm" className="rounded-full text-primary">
                     <Link to="/goals">All goals</Link>
                   </Button>
                 }
@@ -160,11 +161,11 @@ export function DashboardPage() {
                     }
                   />
                 ) : (
-                  <ul className="divide-y">
+                  <ul className="divide-y divide-border/70">
                     {dashboard.data.focus_goals.map((goal) => (
                       <li
                         key={goal.id}
-                        className="flex items-center justify-between gap-3 py-2"
+                        className="flex items-center justify-between gap-3 py-3"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{goal.title}</p>
@@ -189,11 +190,11 @@ export function DashboardPage() {
                     No dated milestones yet.
                   </p>
                 ) : (
-                  <ul className="divide-y">
+                  <ul className="divide-y divide-border/70">
                     {dashboard.data.upcoming_milestones.map((milestone) => (
                       <li
                         key={milestone.id}
-                        className="flex items-center justify-between gap-3 py-2"
+                        className="flex items-center justify-between gap-3 py-3"
                       >
                         <span className="truncate text-sm">{milestone.title}</span>
                         <span className="text-muted-foreground text-xs">
@@ -212,16 +213,16 @@ export function DashboardPage() {
             description="Record evidence while it is fresh."
           >
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="rounded-full bg-card/70">
                 <Link to="/habits">Log a habit</Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="rounded-full bg-card/70">
                 <Link to="/journal">Write a journal entry</Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="rounded-full bg-card/70">
                 <Link to="/goals">Create a goal</Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="rounded-full bg-card/70">
                 <Link to="/reviews">Run a review</Link>
               </Button>
             </div>

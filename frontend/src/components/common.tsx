@@ -16,11 +16,12 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+    <div className="flex flex-col gap-3 border-b border-border/70 pb-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="space-y-1.5">
+        <p className="text-primary text-[10px] font-semibold uppercase tracking-[0.2em]">Personal growth workspace</p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.8rem]">{title}</h1>
         {description ? (
-          <p className="text-muted-foreground max-w-2xl text-sm">{description}</p>
+          <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -42,12 +43,12 @@ export function SectionCard({
   className?: string
 }) {
   return (
-    <Card className={className}>
-      <CardHeader>
+    <Card className={cn("overflow-hidden rounded-2xl border-border/80 bg-card/90", className)}>
+      <CardHeader className="pb-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <CardTitle className="text-base">{title}</CardTitle>
-            {description ? <CardDescription>{description}</CardDescription> : null}
+            <CardTitle className="text-base font-semibold tracking-tight">{title}</CardTitle>
+            {description ? <CardDescription className="leading-relaxed">{description}</CardDescription> : null}
           </div>
           {actions}
         </div>
@@ -69,14 +70,14 @@ export function StatCard({
   progress?: number
 }) {
   return (
-    <Card>
-      <CardContent className="space-y-2 pt-6">
-        <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+    <Card className="stat-card overflow-hidden rounded-2xl border-border/80 bg-card/90">
+      <CardContent className="space-y-2.5 pt-5">
+        <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.16em]">
           {label}
         </p>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
-        {progress !== undefined ? <Progress value={progress} /> : null}
-        {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+        <p className="text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
+        {progress !== undefined ? <Progress value={progress} className="h-1.5" /> : null}
+        {hint ? <p className="text-muted-foreground text-xs leading-relaxed">{hint}</p> : null}
       </CardContent>
     </Card>
   )
@@ -92,7 +93,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/25 bg-primary/[0.035] p-10 text-center">
       <p className="font-medium">{title}</p>
       <p className="text-muted-foreground max-w-sm text-sm">{description}</p>
       {action}
@@ -118,7 +119,7 @@ export function ErrorState({
   retry?: () => void
 }) {
   return (
-    <div className="border-destructive/40 bg-destructive/5 rounded-lg border p-4">
+    <div className="border-destructive/40 bg-destructive/5 rounded-xl border p-4">
       <p className="text-sm">{message}</p>
       {retry ? (
         <button className="mt-2 text-sm underline" onClick={retry} type="button">
