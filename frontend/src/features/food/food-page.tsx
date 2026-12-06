@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import api, { errorMessage } from "@/lib/api"
-import type { FoodItem, FoodRecipe, Page } from "@/types/api"
+import type { FoodItem, FoodRecipe, Page } from "@/types/food"
 
 const FOOD_CATEGORIES = ["protein", "dairy", "grains", "fruit", "vegetables", "fats", "pantry", "other"]
 const MEAL_CATEGORIES = ["breakfast", "lunch", "supper", "snack", "other"]
@@ -53,12 +53,12 @@ export function FoodPage() {
   const foods = useQuery({
     queryKey: ["food-items", search],
     queryFn: async () =>
-      (await api.get<Page<FoodItem>>("/food/items", { params: { search: search || undefined } })).data,
+      (await api.get<Page<FoodItem>>("/food/items", { params: { search: tab === "foods" ? search || undefined : undefined } })).data,
   })
   const recipes = useQuery({
     queryKey: ["food-recipes", search],
     queryFn: async () =>
-      (await api.get<Page<FoodRecipe>>("/food/recipes", { params: { search: search || undefined } })).data,
+      (await api.get<Page<FoodRecipe>>("/food/recipes", { params: { search: tab === "recipes" ? search || undefined : undefined } })).data,
   })
 
   const invalidate = () => {
