@@ -14,8 +14,8 @@ from app.schemas.food import (
     RecipeIngredientPublic,
     RecipePublic,
 )
-from app.services.food import nutrition_for_ingredients
 from app.services import audit
+from app.services.food import nutrition_for_ingredients
 
 router = APIRouter(prefix="/food", tags=["food"])
 
