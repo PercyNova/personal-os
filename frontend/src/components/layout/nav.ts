@@ -1,4 +1,5 @@
 import {
+  Apple,
   ChartLine,
   ClipboardCheck,
   Fingerprint,
@@ -38,6 +39,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Habits", url: "/habits", icon: Repeat2 },
       { title: "Journal", url: "/journal", icon: NotebookPen },
     ],
+  },
+  {
+    title: "Health",
+    items: [{ title: "Food Library", url: "/food", icon: Apple }],
   },
   {
     title: "Intelligence",
