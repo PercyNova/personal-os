@@ -7,6 +7,7 @@ from app.models.dimensions import (
     DimensionCategory,
     LifeDimension,
 )
+from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.goals import Goal, Milestone
 from app.models.habits import Habit, HabitGoalLink, HabitLog
 from app.models.identity import IdentityAttribute, PersonalProfile, PersonalValue
@@ -24,6 +25,7 @@ __all__ = [
     "CoachingRecommendation",
     "DEFAULT_DIMENSIONS",
     "DimensionCategory",
+    "FoodItem",
     "Goal",
     "Habit",
     "HabitGoalLink",
@@ -38,6 +40,8 @@ __all__ = [
     "PersonalValue",
     "ProjectGoalLink",
     "ProjectTask",
+    "Recipe",
+    "RecipeIngredient",
     "Resource",
     "ResourceNote",
     "Review",
