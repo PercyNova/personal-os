@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, UniqueConstraint
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field
 
 from app.models.base import BaseTable
