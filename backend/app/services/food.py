@@ -1,4 +1,4 @@
-from app.models import FoodItem, RecipeIngredient
+from app.models import FoodItem
 from app.schemas.food import NutritionTotals
 
 
