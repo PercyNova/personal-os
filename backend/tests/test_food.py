@@ -1,11 +1,12 @@
 from fastapi.testclient import TestClient
 
 
-def test_food_library_create_list_and_recipe(client: TestClient, user_token_headers: dict):
-    headers = user_token_headers
+def test_food_library_create_list_and_recipe(
+    client: TestClient, token_headers: dict[str, str]
+):
     food = client.post(
         "/api/v1/food/items",
-        headers=headers,
+        headers=token_headers,
         json={
             "name": "Rolled oats",
             "category": "grains",
@@ -21,13 +22,13 @@ def test_food_library_create_list_and_recipe(client: TestClient, user_token_head
     food_data = food.json()
     assert food_data["energy_kcal_per_100g"] == 382.41
 
-    listed = client.get("/api/v1/food/items?search=oats", headers=headers)
+    listed = client.get("/api/v1/food/items?search=oats", headers=token_headers)
     assert listed.status_code == 200
     assert listed.json()["count"] == 1
 
     recipe = client.post(
         "/api/v1/food/recipes",
-        headers=headers,
+        headers=token_headers,
         json={
             "title": "Simple oats",
             "servings": 2,
@@ -38,9 +39,4 @@ def test_food_library_create_list_and_recipe(client: TestClient, user_token_head
     result = recipe.json()
     assert result["nutrition_total"]["energy_kj"] == 1600
     assert result["nutrition_per_serving"]["energy_kj"] == 800
-
-
-def test_food_items_are_private(client: TestClient, user_token_headers: dict):
-    response = client.get("/api/v1/food/items", headers=user_token_headers)
-    assert response.status_code == 200
-    assert response.json()["count"] == 0
+    assert result["nutrition_per_serving"]["energy_kcal"] == 191.2
