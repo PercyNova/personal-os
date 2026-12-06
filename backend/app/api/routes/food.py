@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from app.api.deps import CurrentUser, SessionDep, commit, owned
 from app.models import FoodItem, Recipe, RecipeIngredient
@@ -29,7 +29,7 @@ def _food_public(food: FoodItem) -> FoodItemPublic:
     )
 
 
-def _recipe_public(session: SessionDep, recipe: Recipe) -> RecipePublic:
+def _recipe_public(session: Session, recipe: Recipe) -> RecipePublic:
     rows = session.exec(
         select(RecipeIngredient, FoodItem)
         .join(FoodItem, FoodItem.id == RecipeIngredient.food_item_id)
@@ -143,7 +143,6 @@ def create_recipe(
     ).all()
     if len(foods) != len(food_ids):
         raise HTTPException(status_code=404, detail="One or more ingredients were not found")
-    food_by_id = {food.id: food for food in foods}
     recipe = Recipe(
         user_id=current_user.id,
         title=payload.title.strip(),
