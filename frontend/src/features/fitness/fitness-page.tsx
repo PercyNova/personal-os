@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Activity, Dumbbell, History, Plus, Search, Timer } from "lucide-react"
+import { Dumbbell, Plus, Search } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
@@ -137,7 +137,7 @@ export function FitnessPage() {
                 <div className="space-y-1"><Label className="text-xs">Set {index + 1} · reps</Label><Input type="number" min="1" value={set.reps} onChange={(event) => updateSet(slug, index, "reps", event.target.value)} /></div>
                 <div className="space-y-1"><Label className="text-xs">Weight (kg)</Label><Input type="number" min="0" step="0.5" value={set.weight} onChange={(event) => updateSet(slug, index, "weight", event.target.value)} /></div>
                 <div className="space-y-1"><Label className="text-xs">RPE (1–10)</Label><Input type="number" min="1" max="10" step="0.5" value={set.rpe} onChange={(event) => updateSet(slug, index, "rpe", event.target.value)} /></div>
-                <div className="flex items-end"><Button type="button" size="sm" variant="outline" onClick={() => setDrafts((current) => ({ ...current, [slug]: current[slug].filter((_, i) => i !== index) }))} disabled={(drafts[slug]?.length ?? 0) <= 1}>Remove set</Button></div>
+                <div className="flex items-end"><Button type="button" size="sm" variant="outline" onClick={() => setDrafts((current) => ({ ...current, [slug]: (current[slug] ?? []).filter((_, i) => i !== index) }))} disabled={(drafts[slug]?.length ?? 0) <= 1}>Remove set</Button></div>
               </div>)}
               <Button type="button" size="sm" variant="outline" onClick={() => addSet(slug)}>Add set</Button>
             </div>
