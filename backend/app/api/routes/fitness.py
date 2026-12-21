@@ -49,6 +49,7 @@ def _session_public(session: SessionDep, row: WorkoutSession) -> WorkoutSessionP
 
 @router.get("/exercises", response_model=list[ExercisePublic])
 def list_exercises(
+    current_user: CurrentUser,
     search: str | None = Query(default=None, max_length=100),
     category: str | None = None,
 ) -> list[ExercisePublic]:
