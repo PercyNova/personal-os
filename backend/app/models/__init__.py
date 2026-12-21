@@ -8,6 +8,7 @@ from app.models.dimensions import (
     LifeDimension,
 )
 from app.models.food import FoodItem, Recipe, RecipeIngredient
+from app.models.fitness import WorkoutSession, WorkoutSet
 from app.models.goals import Goal, Milestone
 from app.models.habits import Habit, HabitGoalLink, HabitLog
 from app.models.identity import IdentityAttribute, PersonalProfile, PersonalValue
@@ -47,6 +48,8 @@ __all__ = [
     "Review",
     "User",
     "UserSettings",
+    "WorkoutSession",
+    "WorkoutSet",
     "touch",
     "utcnow",
 ]

@@ -1,0 +1,132 @@
+PERSONAL OS — RUN COMMANDS (WINDOWS / POWERSHELL)
+=================================================
+
+Repository:
+C:\Users\USER\Documents\Coding\personal-os
+
+IMPORTANT
+---------
+1. Start Docker Desktop first.
+2. Open PowerShell.
+3. Copy and paste the commands below.
+4. If your Windows username or project folder is different, change the
+   first "cd" path to the folder containing your Personal OS project.
+
+START THE WEBSITE
+-----------------
+
+cd "C:\Users\USER\Documents\Coding\personal-os"
+
+# Get the latest remote branch information
+git fetch origin
+
+# Switch to the Food Library development branch
+git switch feat/fitness-foundation
+
+# Pull the latest changes for that branch
+git pull origin feat/fitness-foundation
+
+# Build and start the app
+docker compose up -d --build
+
+# Open the website
+Start-Process "http://localhost:8080"
+
+
+CHECK WHETHER THE CONTAINERS ARE RUNNING
+----------------------------------------
+
+docker compose ps
+
+
+VIEW LIVE LOGS
+---------------
+
+docker compose logs -f
+
+# Press Ctrl+C to stop watching logs.
+# This does NOT stop the containers.
+
+
+STOP THE WEBSITE
+----------------
+
+docker compose down
+
+
+STOP AND START IT AGAIN
+-----------------------
+
+docker compose down
+docker compose up -d --build
+Start-Process "http://localhost:8080"
+
+
+REBUILD AFTER PULLING NEW CODE
+------------------------------
+
+git pull origin feat/fitness-foundation
+docker compose up -d --build
+
+
+IF YOU NEED TO RUN DATABASE MIGRATIONS
+--------------------------------------
+
+# Run this only if the project/backend setup supports the command shown
+# and the app's backend container is running.
+docker compose exec backend uv run alembic upgrade head
+
+If Docker says the service "backend" does not exist, run:
+docker compose ps
+
+Then check the service names in the output and the project's compose file.
+
+
+IF GIT SAYS YOU HAVE LOCAL CHANGES
+----------------------------------
+
+git status
+
+Do not run "git reset --hard" or delete files to fix this.
+Your local changes may contain work that has not been committed.
+Ask for help before discarding or overwriting anything.
+
+
+TROUBLESHOOTING
+---------------
+
+Docker command not recognised:
+- Open/install Docker Desktop.
+- Wait until Docker Desktop says its engine is running.
+- Close and reopen PowerShell.
+
+Port already in use:
+- Run: docker compose ps
+- Check whether another app is already using the configured port.
+
+Website does not open at localhost:8080:
+- Run: docker compose ps
+- Run: docker compose logs --tail=100
+- Check the ports listed by Docker Compose. The correct local URL may differ
+  if this repository's compose configuration maps a different port.
+
+Branch not found:
+- Run: git branch -a
+- Confirm that origin/feat/fitness-foundation exists before switching.
+
+QUICK REFERENCE
+---------------
+
+Start:       docker compose up -d --build
+Open:        Start-Process "http://localhost:8080"
+Status:      docker compose ps
+Logs:        docker compose logs -f
+Stop:        docker compose down
+
+NOTE
+----
+These commands assume the Food Library work is on the
+"feat/fitness-foundation" branch and that the repository's Docker Compose
+configuration serves the site on localhost:8080. If either differs in your
+local checkout, use the troubleshooting steps above rather than forcing
+changes.

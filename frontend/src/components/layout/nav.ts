@@ -3,6 +3,7 @@ import {
   ChartLine,
   ClipboardCheck,
   Fingerprint,
+  Dumbbell,
   FolderKanban,
   LayoutDashboard,
   Layers,
@@ -42,7 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Health",
-    items: [{ title: "Food Library", url: "/food", icon: Apple }],
+    items: [{ title: "Food Library", url: "/food", icon: Apple },\n      { title: "Fitness", url: "/fitness", icon: Dumbbell }],
   },
   {
     title: "Intelligence",

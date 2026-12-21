@@ -318,3 +318,34 @@ export interface CoachRunResult {
   message: string
   recommendations: Recommendation[]
 }
+
+export interface Exercise {
+  slug: string
+  name: string
+  category: string
+  equipment: string
+  muscle_group: string
+  difficulty: string
+  alternatives: string[]
+}
+
+export interface WorkoutSet {
+  id: string
+  exercise_slug: string
+  exercise_name: string
+  set_number: number
+  reps: number
+  weight_kg: number
+  rpe: number | null
+}
+
+export interface WorkoutSession {
+  id: string
+  title: string
+  performed_at: string
+  duration_minutes: number | null
+  notes: string | null
+  sets: WorkoutSet[]
+  total_volume_kg: number
+  created_at: string
+}
