@@ -10,6 +10,7 @@ import { DimensionsPage } from "@/features/dimensions/dimensions-page"
 import { GoalsPage } from "@/features/goals/goals-page"
 import { HabitsPage } from "@/features/habits/habits-page"
 import { FoodPage } from "@/features/food/food-page"
+import { FitnessPage } from "@/features/fitness/fitness-page"
 import { JournalPage } from "@/features/journal/journal-page"
 import { CoachPage } from "@/features/coach/coach-page"
 import { ProgressPage } from "@/features/analytics/progress-page"
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/habits" element={<HabitsPage />} />
           <Route path="/food" element={<FoodPage />} />
+          <Route path="/fitness" element={<FitnessPage />} />
           <Route path="/journal" element={<JournalPage />} />
           <Route path="/coach" element={<CoachPage />} />
           <Route path="/progress" element={<ProgressPage />} />
