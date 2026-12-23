@@ -1,6 +1,6 @@
 import { useMemo, useState, type ChangeEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Dumbbell, FileUp, RotateCcw } from "lucide-react"
+import { FileUp, RotateCcw } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
