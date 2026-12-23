@@ -1,6 +1,5 @@
-import uuid
-
 import httpx
+import uuid
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import Session, select
@@ -196,6 +195,7 @@ def archive_recipe(
 
 @router.get("/reference-search", response_model=FoodReferenceSearchPage)
 async def search_reference_foods(
+    current_user: CurrentUser,
     query: str = Query(min_length=2, max_length=100),
     page: int = Query(default=1, ge=1, le=100),
     page_size: int = Query(default=12, ge=1, le=24),
