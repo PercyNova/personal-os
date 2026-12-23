@@ -58,6 +58,12 @@ class FoodItemPublic(Schema):
 
 
 
+class FoodReferenceSearchRequest(SQLModel):
+    query: str = Field(min_length=2, max_length=100)
+    page: int = Field(default=1, ge=1, le=100)
+    page_size: int = Field(default=12, ge=1, le=24)
+
+
 class FoodReferenceSearchResult(SQLModel):
     barcode: str
     name: str
