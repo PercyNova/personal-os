@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Dumbbell, Plus, Search } from "lucide-react"
+import { FitnessDemoDashboard } from "@/features/fitness/fitness-demo-dashboard"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
@@ -16,6 +17,7 @@ type SetDraft = { reps: string; weight: string; rpe: string }
 
 export function FitnessPage() {
   const queryClient = useQueryClient()
+  const [previewMode, setPreviewMode] = useState(false)
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState("all")
   const [title, setTitle] = useState("Gym session")
@@ -94,7 +96,8 @@ export function FitnessPage() {
 
   return (
     <>
-      <PageHeader title="Fitness" description="A practical training space for planning sessions, finding exercise alternatives and recording your work. Start with manageable effort; consistency comes before chasing failure." />
+      <PageHeader title="Fitness" description="A practical training space for planning sessions, finding exercise alternatives and recording your work. Start with manageable effort; consistency comes before chasing failure." actions={<Button type="button" variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode((value) => !value)}>{previewMode ? "Return to my data" : "Preview 12 weeks"}</Button>} />
+      {previewMode ? <FitnessDemoDashboard /> : <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Workouts logged" value={totalWorkouts} hint="Your saved training sessions" />
         <StatCard label="Logged volume" value={`${Math.round(totalVolume).toLocaleString()} kg`} hint="Sets × reps × load, recent sessions" />
@@ -152,6 +155,7 @@ export function FitnessPage() {
         {sessions.error ? <ErrorState message={errorMessage(sessions.error)} retry={() => sessions.refetch()} /> : null}
         {sessions.data?.data.length === 0 ? <EmptyState title="No sessions yet" description="Your completed workouts will appear here once you save your first session." /> : <div className="space-y-3">{sessions.data?.data.map((item) => <div key={item.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{new Date(item.performed_at).toLocaleString()} · {item.sets.length} sets{item.duration_minutes ? ` · ${item.duration_minutes} min` : ""}</p></div><p className="text-sm font-semibold tabular-nums">{Math.round(item.total_volume_kg).toLocaleString()} kg volume</p></div><p className="mt-2 text-sm text-muted-foreground">{Array.from(new Set(item.sets.map((set) => set.exercise_name))).join(" · ")}</p>{item.notes ? <p className="mt-2 text-sm">{item.notes}</p> : null}</div>)}</div>}
       </SectionCard>
+      </>}
     </>
   )
 }
