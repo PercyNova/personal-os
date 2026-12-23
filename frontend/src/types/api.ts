@@ -334,9 +334,14 @@ export interface WorkoutSet {
   exercise_slug: string
   exercise_name: string
   set_number: number
-  reps: number
+  reps: number | null
   weight_kg: number
   rpe: number | null
+  distance_km: number | null
+  duration_seconds: number | null
+  set_type: string
+  superset_id: string | null
+  exercise_notes: string | null
 }
 
 export interface WorkoutSession {
@@ -345,9 +350,39 @@ export interface WorkoutSession {
   performed_at: string
   duration_minutes: number | null
   notes: string | null
+  source: string
+  external_id: string | null
   sets: WorkoutSet[]
   total_volume_kg: number
   created_at: string
+}
+
+export interface HevyImportSet {
+  exercise_slug: string
+  exercise_name: string
+  set_number: number
+  reps: number | null
+  weight_kg: number
+  rpe: number | null
+  distance_km: number | null
+  duration_seconds: number | null
+  set_type: string
+  superset_id: string | null
+  exercise_notes: string | null
+}
+
+export interface HevyImportSession {
+  external_id: string
+  title: string
+  performed_at: string
+  duration_minutes: number | null
+  notes: string | null
+  sets: HevyImportSet[]
+}
+
+export interface HevyImportResult {
+  imported_count: number
+  duplicate_count: number
 }
 
 export interface HealthProfile {
