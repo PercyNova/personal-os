@@ -21,7 +21,7 @@ class WorkoutSession(BaseTable, table=True):
     performed_at: datetime = Field(index=True)
     duration_minutes: int | None = Field(default=None, ge=1, le=600)
     notes: str | None = None
-    source: str = Field(default="manual", max_length=20, index=True)
+    source: str = Field(default="manual", max_length=20)
     external_id: str | None = Field(default=None, max_length=255, index=True)
 
 
