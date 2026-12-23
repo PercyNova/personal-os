@@ -1,6 +1,6 @@
 # Food reference search
 
-The Personal OS Food Library remains the user's own saved catalogue. External
+The authenticated `POST /api/v1/food/reference-search` endpoint accepts a JSON body with `query`, optional `page` and optional `page_size`. The search term is sent in the request body rather than the URL.\n\nThe Personal OS Food Library remains the user's own saved catalogue. External
 reference results are queried on demand and are not bulk-copied into the
 Personal OS database.
 
