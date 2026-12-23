@@ -159,14 +159,14 @@ export function FitnessPage() {
         <>
           {sessions.isLoading ? <Loading rows={2} /> : null}
           {sessions.error ? <ErrorState message={errorMessage(sessions.error)} retry={() => sessions.refetch()} /> : null}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
             <StatCard label="Workouts" value={totalWorkouts} hint="Sessions currently loaded from your history" />
             <StatCard label="Average session" value={averageDuration === null ? "—" : `${averageDuration} min`} hint="Average where Hevy supplied a duration" />
             <StatCard label="Sets completed" value={totalSets.toLocaleString()} hint="Across the sessions currently loaded" />
             <StatCard label="Training volume" value={`${Math.round(totalVolume).toLocaleString()} kg`} hint="Reps × load from weighted sets; bodyweight/cardio excluded" />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
             <StatCard label="Average workouts per week" value={weeklyWorkouts.length ? (weeklyWorkouts.reduce((sum, row) => sum + row.workouts, 0) / weeklyWorkouts.length).toFixed(1) : "—"} hint="Average across weeks represented in the loaded history" />
             <StatCard label="Average daily steps" value={stepSummary.average === null ? "—" : Math.round(stepSummary.average).toLocaleString()} hint={stepSummary.entries ? `Based on ${stepSummary.entries} recorded day(s)` : "Add step records in Health to start tracking"} />
             <StatCard label="Best recorded step day" value={stepSummary.best ? Math.round(stepSummary.best.value).toLocaleString() : "—"} hint={stepSummary.best ? new Date(stepSummary.best.recorded_at).toLocaleDateString() : "No step records yet"} />
@@ -174,14 +174,14 @@ export function FitnessPage() {
 
           {showGraphs ? (
             <div className="space-y-4">
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-2">
                 <SectionCard title="Weekly training volume" description="Total lifted volume by week. Compare the direction over time, not one isolated week.">
-                  {weeklyWorkouts.length ? <div className="h-64 w-full">
+                  {weeklyWorkouts.length ? <div className="h-52 w-full sm:h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={weeklyWorkouts} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                         <defs><linearGradient id="fitnessVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} /><stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} /></linearGradient></defs>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                        <XAxis dataKey="week" tickLine={false} axisLine={false} />
+                        <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
                         <YAxis tickLine={false} axisLine={false} width={48} />
                         <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} kg`, "Volume"]} />
                         <Area type="monotone" dataKey="volume" stroke="hsl(var(--primary))" fill="url(#fitnessVolumeFill)" strokeWidth={2.5} />
@@ -190,11 +190,11 @@ export function FitnessPage() {
                   </div> : <EmptyState title="Not enough workout data" description="Import Hevy workouts to build a weekly volume trend." />}
                 </SectionCard>
                 <SectionCard title="Weekly workout frequency" description="How many training sessions you completed each week.">
-                  {weeklyWorkouts.length ? <div className="h-64 w-full">
+                  {weeklyWorkouts.length ? <div className="h-52 w-full sm:h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={weeklyWorkouts} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                        <XAxis dataKey="week" tickLine={false} axisLine={false} />
+                        <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
                         <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
                         <Tooltip />
                         <Bar dataKey="workouts" name="Workouts" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} />
@@ -204,11 +204,11 @@ export function FitnessPage() {
                 </SectionCard>
               </div>
               <SectionCard title="Step trends" description="Average steps per recorded day in each week. Missing days are not treated as zero.">
-                {steps.isLoading ? <Loading rows={1} /> : stepSummary.weekly.length ? <div className="h-64 w-full">
+                {steps.isLoading ? <Loading rows={1} /> : stepSummary.weekly.length ? <div className="h-52 w-full sm:h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={stepSummary.weekly} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                      <XAxis dataKey="week" tickLine={false} axisLine={false} />
+                      <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
                       <YAxis tickLine={false} axisLine={false} width={52} />
                       <Tooltip formatter={(value) => [Number(value).toLocaleString(), "Average steps"]} />
                       <Line type="monotone" dataKey="average" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3 }} />
@@ -219,7 +219,7 @@ export function FitnessPage() {
             </div>
           ) : null}
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-2">
             <SectionCard title="Most-trained exercises" description="Ranked by the number of recorded sets in the loaded workout history.">
               {exerciseStats.length ? <div className="divide-y">
                 {exerciseStats.map((item) => (
@@ -266,7 +266,7 @@ export function FitnessPage() {
               <div className="mb-4 space-y-2">
                 {preview.slice(0, 8).map((item) => (
                   <div key={item.external_id} className="rounded-lg border p-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                       <div><p className="text-sm font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{new Date(item.performed_at).toLocaleString()} · {item.sets.length} sets{item.duration_minutes ? ` · ${item.duration_minutes} min` : ""}</p></div>
                       <p className="text-xs text-muted-foreground">{Array.from(new Set(item.sets.map((set) => set.exercise_name))).join(" · ")}</p>
                     </div>
@@ -286,8 +286,8 @@ export function FitnessPage() {
             {workoutData.length === 0 && !sessions.isLoading ? <EmptyState title="No workouts imported yet" description="Upload your Hevy workout CSV to populate your training history." /> : (
               <div className="space-y-3">
                 {workoutData.map((item) => (
-                  <div key={item.id} className="rounded-xl border p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div key={item.id} className="min-w-0 rounded-xl border p-3 sm:p-4">
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                       <div><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{new Date(item.performed_at).toLocaleString()} · {item.sets.length} sets{item.duration_minutes ? ` · ${item.duration_minutes} min` : ""} · {item.source === "hevy" ? "Hevy" : "Manual"}</p></div>
                       <p className="text-sm font-semibold tabular-nums">{Math.round(item.total_volume_kg).toLocaleString()} kg volume</p>
                     </div>
