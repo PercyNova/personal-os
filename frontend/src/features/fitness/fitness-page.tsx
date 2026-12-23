@@ -100,7 +100,13 @@ export function FitnessPage() {
   }, [workoutData])
 
   const stepSummary = useMemo(() => {
-    const sorted = [...stepData].sort((a, b) => a.recorded_at.localeCompare(b.recorded_at))
+    const daily = new Map<string, HealthMetric>()
+    stepData.forEach((row) => {
+      const date = new Date(row.recorded_at).toLocaleDateString()
+      const previous = daily.get(date)
+      if (!previous || row.recorded_at > previous.recorded_at) daily.set(date, row)
+    })
+    const sorted = [...daily.values()].sort((a, b) => a.recorded_at.localeCompare(b.recorded_at))
     const average = sorted.length ? Math.round(sorted.reduce((sum, row) => sum + row.value, 0) / sorted.length) : null
     const best = sorted.reduce<HealthMetric | null>((current, row) => !current || row.value > current.value ? row : current, null)
     const buckets = new Map<string, { week: string; average: number; days: number }>()
