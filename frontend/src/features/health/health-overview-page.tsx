@@ -113,14 +113,14 @@ export function HealthOverviewPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <StatCard label="Current weight" value={data?.latest_weight ? `${data.latest_weight.value.toFixed(1)} kg` : "—"} hint={data?.latest_weight ? `Recorded ${new Date(data.latest_weight.recorded_at).toLocaleDateString()}` : "Record your first measurement"} />
         <StatCard label="Goal weight" value={data?.profile.goal_weight_kg ? `${data.profile.goal_weight_kg} kg` : "Not set"} hint="You can change this at any time" />
         <StatCard label="BMI" value={bmi === null ? "—" : bmi.toFixed(1)} hint={bmi === null ? "Add your height and a weight measurement" : "Screening measure; not a body-composition estimate"} />
         <StatCard label="Sleep average" value={data?.average_sleep_7d === null || data?.average_sleep_7d === undefined ? "—" : `${data.average_sleep_7d} hrs`} hint="Average from recorded entries over 7 days" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
         <SectionCard title="Weight trend" description="Your recorded measurements over time.">
           {data?.weight_history.length ? (
             <>
@@ -157,9 +157,9 @@ export function HealthOverviewPage() {
         </SectionCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-2">
         <SectionCard title="Log a health measurement" description="Record weight, estimated sleep, waist, heart rate, blood pressure, steps or water intake.">
-          <form onSubmit={submitMetric} className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={submitMetric} className="grid grid-cols-2 gap-2 sm:gap-3">
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Measurement</Label>
               <Select value={metricType} onValueChange={setMetricType}>
@@ -181,15 +181,15 @@ export function HealthOverviewPage() {
 
         <SectionCard title="Recent health signals" description="Averages are calculated only from measurements you have actually recorded.">
           <div className="divide-y">
-            <div className="flex items-center justify-between py-3">
+            <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3">
               <div className="flex items-center gap-3"><Moon className="text-muted-foreground size-5" /><div><p className="text-sm font-medium">Latest sleep</p><p className="text-muted-foreground text-xs">Estimated hours</p></div></div>
               <p className="font-semibold tabular-nums">{data?.latest_sleep ? `${data.latest_sleep.value} hrs` : "—"}</p>
             </div>
-            <div className="flex items-center justify-between py-3">
+            <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3">
               <div className="flex items-center gap-3"><HeartPulse className="text-muted-foreground size-5" /><div><p className="text-sm font-medium">Resting heart rate</p><p className="text-muted-foreground text-xs">7-day average</p></div></div>
               <p className="font-semibold tabular-nums">{data?.average_resting_heart_rate_7d ? `${data.average_resting_heart_rate_7d} bpm` : "—"}</p>
             </div>
-            <div className="flex items-center justify-between py-3">
+            <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3">
               <div className="flex items-center gap-3"><Scale className="text-muted-foreground size-5" /><div><p className="text-sm font-medium">Latest weight</p><p className="text-muted-foreground text-xs">Most recent entry</p></div></div>
               <p className="font-semibold tabular-nums">{data?.latest_weight ? `${data.latest_weight.value} kg` : "—"}</p>
             </div>
