@@ -349,3 +349,31 @@ export interface WorkoutSession {
   total_volume_kg: number
   created_at: string
 }
+
+export interface HealthProfile {
+  height_cm: number | null
+  goal_weight_kg: number | null
+}
+
+export interface HealthMetric {
+  id: string
+  metric_type: string
+  value: number
+  unit: string
+  recorded_at: string
+  notes: string | null
+}
+
+export interface HealthOverview {
+  profile: HealthProfile
+  latest_weight: HealthMetric | null
+  weight_history: HealthMetric[]
+  latest_sleep: HealthMetric | null
+  average_sleep_7d: number | null
+  average_resting_heart_rate_7d: number | null
+  last_workout: {
+    title: string
+    performed_at: string
+    duration_minutes: number | null
+  } | null
+}

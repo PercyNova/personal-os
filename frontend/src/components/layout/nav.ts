@@ -2,9 +2,10 @@ import {
   Apple,
   ChartLine,
   ClipboardCheck,
-  Fingerprint,
   Dumbbell,
+  Fingerprint,
   FolderKanban,
+  HeartPulse,
   LayoutDashboard,
   Layers,
   NotebookPen,
@@ -43,7 +44,11 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Health",
-    items: [{ title: "Food Library", url: "/food", icon: Apple },\n      { title: "Fitness", url: "/fitness", icon: Dumbbell }],
+    items: [
+      { title: "Health Overview", url: "/health", icon: HeartPulse },
+      { title: "Fitness", url: "/health/fitness", icon: Dumbbell },
+      { title: "Food", url: "/health/food", icon: Apple },
+    ],
   },
   {
     title: "Intelligence",
