@@ -1,5 +1,7 @@
 import uuid
 
+import httpx
+
 from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import Session, select
 
@@ -10,12 +12,14 @@ from app.schemas.food import (
     FoodItemCreate,
     FoodItemPublic,
     FoodItemUpdate,
+    FoodReferenceSearchPage,
     RecipeCreate,
     RecipeIngredientPublic,
     RecipePublic,
 )
 from app.services import audit
 from app.services.food import nutrition_for_ingredients
+from app.services.food_reference import search_open_food_facts
 
 router = APIRouter(prefix="/food", tags=["food"])
 
@@ -188,3 +192,25 @@ def archive_recipe(
     recipe.is_archived = True
     commit(session, recipe)
     return Message(message="Recipe archived")
+
+
+@router.get("/reference-search", response_model=FoodReferenceSearchPage)
+async def search_reference_foods(
+    query: str = Query(min_length=2, max_length=100),
+    page: int = Query(default=1, ge=1, le=100),
+    page_size: int = Query(default=12, ge=1, le=24),
+) -> FoodReferenceSearchPage:
+    """Search external reference foods without adding them to the user's library."""
+    try:
+        result = await search_open_food_facts(query.strip(), page, page_size)
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="The food reference service is temporarily unavailable",
+        ) from exc
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="The food reference service returned an invalid response",
+        ) from exc
+    return FoodReferenceSearchPage(**result)
