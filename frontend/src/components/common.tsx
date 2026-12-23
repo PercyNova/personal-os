@@ -16,15 +16,15 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-border/70 pb-5 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex flex-col gap-2.5 border-b border-border/70 pb-4 sm:gap-3 sm:pb-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="space-y-1.5">
         <p className="text-primary text-[10px] font-semibold uppercase tracking-[0.2em]">Personal growth workspace</p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.8rem]">{title}</h1>
+        <h1 className="text-[1.65rem] font-semibold tracking-tight sm:text-[1.8rem]">{title}</h1>
         {description ? (
-          <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">{description}</p>
+          <p className="text-muted-foreground max-w-2xl text-xs leading-relaxed sm:text-sm">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap gap-2 sm:justify-end">{actions}</div> : null}
     </div>
   )
 }
@@ -44,7 +44,7 @@ export function SectionCard({
 }) {
   return (
     <Card className={cn("overflow-hidden rounded-2xl border-border/80 bg-card/90", className)}>
-      <CardHeader className="pb-4">
+      <CardHeader className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-6">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <CardTitle className="text-base font-semibold tracking-tight">{title}</CardTitle>
@@ -53,7 +53,7 @@ export function SectionCard({
           {actions}
         </div>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6">{children}</CardContent>
     </Card>
   )
 }
@@ -71,13 +71,13 @@ export function StatCard({
 }) {
   return (
     <Card className="stat-card overflow-hidden rounded-2xl border-border/80 bg-card/90">
-      <CardContent className="space-y-2.5 pt-5">
-        <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.16em]">
+      <CardContent className="space-y-1.5 px-3 pb-3 pt-3 sm:space-y-2.5 sm:px-6 sm:pb-6 sm:pt-5">
+        <p className="text-muted-foreground text-[9px] font-semibold uppercase tracking-[0.12em] sm:text-[10px] sm:tracking-[0.16em]">
           {label}
         </p>
-        <p className="text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
+        <p className="break-words text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p>
         {progress !== undefined ? <Progress value={progress} className="h-1.5" /> : null}
-        {hint ? <p className="text-muted-foreground text-xs leading-relaxed">{hint}</p> : null}
+        {hint ? <p className="text-muted-foreground text-[11px] leading-snug sm:text-xs sm:leading-relaxed">{hint}</p> : null}
       </CardContent>
     </Card>
   )
