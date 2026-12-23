@@ -47,3 +47,33 @@ export interface FoodRecipe {
   nutrition_per_serving: NutritionTotals
   created_at: string
 }
+
+
+export interface FoodReferenceProduct {
+  barcode: string
+  name: string
+  brand: string | null
+  quantity: string | null
+  energy_kj_per_100g: number | null
+  energy_kcal_per_100g: number | null
+  protein_g_per_100g: number | null
+  carbs_g_per_100g: number | null
+  fat_g_per_100g: number | null
+  fibre_g_per_100g: number | null
+  countries: string[]
+  image_url: string | null
+  source: string
+  source_license: string
+  source_url: string
+}
+
+export interface FoodReferenceSearchPage {
+  data: FoodReferenceProduct[]
+  count: number
+  page: number
+  page_count: number
+  page_size: number
+  source: string
+  source_license: string
+  attribution: string
+}
