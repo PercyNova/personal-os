@@ -73,7 +73,7 @@ export function FitnessDemoDashboard() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2"><span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">DEMO DATA</span><span className="text-xs text-muted-foreground">12-week preview · fictional records</span></div>
           <p className="mt-2 text-sm text-foreground">{scenarioDescription}</p>
@@ -92,16 +92,16 @@ export function FitnessDemoDashboard() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <StatCard label="Workouts completed" value={sessions.length} hint="Across the 12-week sample" />
         <StatCard label="Average frequency" value={`${averageWorkouts.toFixed(1)} / week`} hint="Sessions per week" />
         <StatCard label="Total training volume" value={`${Math.round(totalVolume).toLocaleString()} kg`} hint="Sets × reps × load, sample period" />
         <StatCard label="Best chest-press load" value={`${bestLoad} kg`} hint="Illustrative progression, not a target" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[1.5fr_1fr]">
         <SectionCard title="Training volume" description="Total lifted volume by week. Small dips and plateaus are normal.">
-          <div className="h-64 w-full">
+          <div className="h-52 w-full sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={weekly} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                 <defs><linearGradient id="demoVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} /><stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} /></linearGradient></defs>
@@ -115,7 +115,7 @@ export function FitnessDemoDashboard() {
           </div>
         </SectionCard>
         <SectionCard title="Weekly consistency" description="How many sessions happened each week.">
-          <div className="h-64 w-full">
+          <div className="h-52 w-full sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weekly} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
@@ -129,9 +129,9 @@ export function FitnessDemoDashboard() {
         </SectionCard>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[1.5fr_1fr]">
         <SectionCard title="Strength progression" description="Example chest-press working load across the sample period.">
-          <div className="h-56 w-full">
+          <div className="h-48 w-full sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={weekly} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
