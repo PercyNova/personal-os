@@ -38,8 +38,8 @@ export function HealthOverviewPage() {
 
   const saveProfile = useMutation({
     mutationFn: async () => api.patch("/health/profile", {
-      height_cm: height.trim() ? Number(height) : null,
-      goal_weight_kg: goal.trim() ? Number(goal) : null,
+      height_cm: height.trim() ? Number(height) : data?.profile.height_cm ?? null,
+      goal_weight_kg: goal.trim() ? Number(goal) : data?.profile.goal_weight_kg ?? null,
     }),
     onSuccess: () => {
       toast.success("Health goals updated")
