@@ -8,6 +8,8 @@ from app.models import WorkoutSession, WorkoutSet
 from app.schemas.common import Page
 from app.schemas.fitness import (
     ExercisePublic,
+    HevyImportRequest,
+    HevyImportResult,
     WorkoutSessionCreate,
     WorkoutSessionPublic,
     WorkoutSetPublic,
@@ -42,7 +44,7 @@ def _session_public(session: SessionDep, row: WorkoutSession) -> WorkoutSessionP
     return WorkoutSessionPublic(
         **row.model_dump(),
         sets=[WorkoutSetPublic.model_validate(item) for item in sets],
-        total_volume_kg=round(sum(item.reps * item.weight_kg for item in sets), 1),
+        total_volume_kg=round(sum((item.reps or 0) * item.weight_kg for item in sets), 1),
     )
 
 
@@ -101,6 +103,55 @@ def create_session(
     session.commit()
     session.refresh(session_row)
     return _session_public(session, session_row)
+
+
+@router.post("/sessions/import/hevy", response_model=HevyImportResult, status_code=201)
+def import_hevy_sessions(
+    *, session: SessionDep, current_user: CurrentUser, payload: HevyImportRequest
+) -> HevyImportResult:
+    imported_count = 0
+    duplicate_count = 0
+
+    for item in payload.sessions:
+        existing = session.exec(
+            select(WorkoutSession).where(
+                WorkoutSession.user_id == current_user.id,
+                WorkoutSession.source == "hevy",
+                WorkoutSession.external_id == item.external_id,
+            )
+        ).first()
+        if existing:
+            duplicate_count += 1
+            continue
+
+        row = WorkoutSession(
+            user_id=current_user.id,
+            title=item.title.strip(),
+            performed_at=item.performed_at,
+            duration_minutes=item.duration_minutes,
+            notes=item.notes,
+            source="hevy",
+            external_id=item.external_id,
+        )
+        session.add(row)
+        session.flush()
+        for workout_set in item.sets:
+            session.add(WorkoutSet(session_id=row.id, **workout_set.model_dump()))
+        audit.record(
+            session=session,
+            user=current_user,
+            entity_type="workout_session",
+            entity_id=row.id,
+            action="import",
+            payload={"source": "hevy", "set_count": len(item.sets)},
+        )
+        imported_count += 1
+
+    session.commit()
+    return HevyImportResult(
+        imported_count=imported_count,
+        duplicate_count=duplicate_count,
+    )
 
 
 @router.get("/sessions/{session_id}", response_model=WorkoutSessionPublic)
