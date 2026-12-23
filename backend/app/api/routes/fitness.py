@@ -1,10 +1,9 @@
 import uuid
-from datetime import UTC, datetime
 
 from fastapi import APIRouter, Query
 from sqlmodel import select
 
-from app.api.deps import CurrentUser, SessionDep, commit, owned
+from app.api.deps import CurrentUser, SessionDep, owned
 from app.models import WorkoutSession, WorkoutSet
 from app.schemas.common import Page
 from app.schemas.fitness import (
@@ -49,6 +48,7 @@ def _session_public(session: SessionDep, row: WorkoutSession) -> WorkoutSessionP
 
 @router.get("/exercises", response_model=list[ExercisePublic])
 def list_exercises(
+    current_user: CurrentUser,
     search: str | None = Query(default=None, max_length=100),
     category: str | None = None,
 ) -> list[ExercisePublic]:
