@@ -1,6 +1,6 @@
 import { useMemo, useState, type ChangeEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Activity, BarChart3, CalendarDays, FileUp, RotateCcw, Footprints, Dumbbell } from "lucide-react"
+import { Activity, BarChart3, CalendarDays, FileUp, RotateCcw, Footprints } from "lucide-react"
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -74,7 +74,6 @@ export function FitnessPage() {
   const averageDuration = durationSessions.length
     ? Math.round(durationSessions.reduce((sum, item) => sum + (item.duration_minutes ?? 0), 0) / durationSessions.length)
     : null
-  const lastWorkout = workoutData[0]
 
   const exerciseStats = useMemo(() => {
     const grouped = new Map<string, { name: string; sets: number; bestLoad: number }>()
