@@ -130,3 +130,8 @@ These commands assume the Food Library work is on the
 configuration serves the site on localhost:8080. If either differs in your
 local checkout, use the troubleshooting steps above rather than forcing
 changes.
+
+
+cd C:\Users\USER\Documents\Coding\personal-os\frontend
+npm install
+npm run build

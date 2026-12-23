@@ -7,8 +7,8 @@ from app.models.dimensions import (
     DimensionCategory,
     LifeDimension,
 )
-from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.fitness import WorkoutSession, WorkoutSet
+from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.goals import Goal, Milestone
 from app.models.habits import Habit, HabitGoalLink, HabitLog
 from app.models.identity import IdentityAttribute, PersonalProfile, PersonalValue
