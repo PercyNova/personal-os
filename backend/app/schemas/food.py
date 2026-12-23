@@ -57,6 +57,35 @@ class FoodItemPublic(Schema):
     created_at: datetime
 
 
+
+class FoodReferenceSearchResult(SQLModel):
+    barcode: str
+    name: str
+    brand: str | None = None
+    quantity: str | None = None
+    energy_kj_per_100g: float | None = None
+    energy_kcal_per_100g: float | None = None
+    protein_g_per_100g: float | None = None
+    carbs_g_per_100g: float | None = None
+    fat_g_per_100g: float | None = None
+    fibre_g_per_100g: float | None = None
+    countries: list[str] = Field(default_factory=list)
+    image_url: str | None = None
+    source: str
+    source_license: str
+    source_url: str
+
+
+class FoodReferenceSearchPage(SQLModel):
+    data: list[FoodReferenceSearchResult]
+    count: int
+    page: int
+    page_count: int
+    page_size: int
+    source: str
+    source_license: str
+    attribution: str
+
 class RecipeIngredientCreate(SQLModel):
     food_item_id: uuid.UUID
     quantity_g: float = Field(gt=0)
