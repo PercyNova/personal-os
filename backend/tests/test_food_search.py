@@ -64,8 +64,9 @@ def test_reference_search_returns_results_without_saving(
         }
 
     monkeypatch.setattr(food_routes, "search_open_food_facts", fake_search)
-    response = client.get(
-        "/api/v1/food/reference-search?query=maize%20meal",
+    response = client.post(
+        "/api/v1/food/reference-search",
+        json={"query": "maize meal"},
         headers=token_headers,
     )
 
@@ -78,8 +79,9 @@ def test_reference_search_returns_results_without_saving(
 
 
 def test_reference_search_rejects_short_query(client, token_headers):
-    response = client.get(
-        "/api/v1/food/reference-search?query=a",
+    response = client.post(
+        "/api/v1/food/reference-search",
+        json={"query": "a"},
         headers=token_headers,
     )
 
