@@ -126,6 +126,9 @@ async def search_open_food_facts(
         response.raise_for_status()
         data = response.json()
 
+    if not isinstance(data, dict):
+        raise ValueError("Open Food Facts returned an unexpected response")
+
     raw_hits = data.get("hits", [])
     if isinstance(raw_hits, dict):
         raw_hits = raw_hits.get("hits", [])
