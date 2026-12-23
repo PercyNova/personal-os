@@ -11,6 +11,7 @@ from app.models.fitness import WorkoutSession, WorkoutSet
 from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.goals import Goal, Milestone
 from app.models.habits import Habit, HabitGoalLink, HabitLog
+from app.models.health import HealthMetric, HealthProfile
 from app.models.identity import IdentityAttribute, PersonalProfile, PersonalValue
 from app.models.journal import JournalEntry, JournalEntryDimension
 from app.models.knowledge import Resource, ResourceNote
@@ -31,6 +32,8 @@ __all__ = [
     "Habit",
     "HabitGoalLink",
     "HabitLog",
+    "HealthMetric",
+    "HealthProfile",
     "IdentityAttribute",
     "JournalEntry",
     "JournalEntryDimension",
