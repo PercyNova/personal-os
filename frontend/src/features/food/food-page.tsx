@@ -152,8 +152,8 @@ export function FoodPage() {
         description="Build your own reusable catalogue of ingredients and meals. Nutrition values are stored with their source, and recipe totals are calculated from ingredient quantities."
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border bg-muted/40 p-1">
+      <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="grid w-full grid-cols-2 rounded-lg border bg-muted/40 p-1 sm:inline-flex sm:w-auto">
           <Button size="sm" variant={tab === "foods" ? "default" : "ghost"} onClick={() => setTab("foods")}>
             <Apple className="mr-1 size-4" /> Ingredients
           </Button>
@@ -170,7 +170,7 @@ export function FoodPage() {
       {tab === "foods" ? (
         <>
           <SectionCard title="Add an ingredient" description="Enter nutrition per 100 g. Use the package label where available; estimates should be marked as such.">
-            <form onSubmit={submitFood} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <form onSubmit={submitFood} className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <div className="space-y-1.5 md:col-span-2">
                 <Label htmlFor="food-name">Food name</Label>
                 <Input id="food-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Rolled oats" required />
@@ -238,7 +238,7 @@ export function FoodPage() {
             ) : (
               <div className="divide-y">
                 {foods.data?.data.map((food) => (
-                  <div key={food.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div key={food.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2.5 sm:gap-3 sm:py-3">
                     <div className="min-w-0">
                       <p className="font-medium">{food.name}{food.brand ? <span className="text-muted-foreground font-normal"> · {food.brand}</span> : null}</p>
                       <p className="text-muted-foreground text-xs">{food.category} · {food.source_type.replace("_", " ")}{food.source_name ? ` · ${food.source_name}` : ""}</p>
@@ -259,7 +259,7 @@ export function FoodPage() {
             {foods.isLoading ? <Loading rows={2} /> : null}
             {foods.error ? <ErrorState message={errorMessage(foods.error)} /> : null}
             <form onSubmit={submitRecipe} className="space-y-4">
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                 <div className="space-y-1.5 md:col-span-2">
                   <Label htmlFor="recipe-title">Recipe name</Label>
                   <Input id="recipe-title" value={recipeTitle} onChange={(event) => setRecipeTitle(event.target.value)} placeholder="Egg and tomato breakfast" required />
@@ -288,7 +288,7 @@ export function FoodPage() {
                 {foods.data?.data.length ? (
                   <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border p-3">
                     {foods.data.data.map((food) => (
-                      <div key={food.id} className="grid grid-cols-[minmax(0,1fr)_110px] items-center gap-3">
+                      <div key={food.id} className="grid grid-cols-[minmax(0,1fr)_88px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_110px] sm:gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{food.name}</p>
                           <p className="text-muted-foreground text-xs">{Math.round(food.energy_kj_per_100g)} kJ / 100 g</p>
@@ -322,7 +322,7 @@ export function FoodPage() {
             ) : (
               <div className="space-y-3">
                 {recipes.data?.data.map((recipe) => (
-                  <div key={recipe.id} className="rounded-lg border p-4">
+                  <div key={recipe.id} className="min-w-0 rounded-lg border p-3 sm:p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div><p className="font-medium">{recipe.title}</p><p className="text-muted-foreground text-xs capitalize">{recipe.category} · {recipe.servings} serving(s) · {recipe.ingredients.length} ingredients</p></div>
                       <div className="text-right"><p className="font-semibold tabular-nums">{Math.round(recipe.nutrition_per_serving.energy_kj)} kJ</p><p className="text-muted-foreground text-xs">{Math.round(recipe.nutrition_per_serving.energy_kcal)} kcal per serving</p></div>
