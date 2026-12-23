@@ -12,6 +12,7 @@ from app.schemas.food import (
     FoodItemPublic,
     FoodItemUpdate,
     FoodReferenceSearchPage,
+    FoodReferenceSearchRequest,
     RecipeCreate,
     RecipeIngredientPublic,
     RecipePublic,
@@ -193,16 +194,17 @@ def archive_recipe(
     return Message(message="Recipe archived")
 
 
-@router.get("/reference-search", response_model=FoodReferenceSearchPage)
+
+@router.post("/reference-search", response_model=FoodReferenceSearchPage)
 async def search_reference_foods(
+    payload: FoodReferenceSearchRequest,
     current_user: CurrentUser,
-    query: str = Query(min_length=2, max_length=100),
-    page: int = Query(default=1, ge=1, le=100),
-    page_size: int = Query(default=12, ge=1, le=24),
 ) -> FoodReferenceSearchPage:
     """Search external reference foods without adding them to the user's library."""
     try:
-        result = await search_open_food_facts(query.strip(), page, page_size)
+        result = await search_open_food_facts(
+            payload.query.strip(), payload.page, payload.page_size
+        )
     except httpx.HTTPError as exc:
         raise HTTPException(
             status_code=502,
