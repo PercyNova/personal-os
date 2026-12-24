@@ -2,8 +2,10 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
+
 from pydantic import Field, model_validator
 from sqlmodel import SQLModel
+
 from app.schemas.common import Schema
 
 AccountType = Literal["bank", "cash", "savings", "credit_card", "loan"]
