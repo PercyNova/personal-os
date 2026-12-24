@@ -18,7 +18,7 @@ const categories = ["Groceries","Transport","Housing","Utilities","Eating out","
 
 function FinanceNav() {
   const { pathname } = useLocation()
-  const links = [{to:"/finance",label:"Overview"},{to:"/finance/transactions",label:"Transactions"},{to:"/finance/accounts",label:"Accounts & debt"},{to:"/finance/recurring",label:"Recurring"}]
+  const links = [{to:"/finance",label:"Overview"},{to:"/finance/transactions",label:"Transactions"},{to:"/finance/accounts",label:"Accounts & debt"},{to:"/finance/recurring",label:"Recurring"},{to:"/finance/budgets",label:"Budgets"}]
   return <nav aria-label="Finance sections" className="flex w-full gap-1 overflow-x-auto rounded-xl border bg-card/70 p-1">
     {links.map((item)=><Button key={item.to} asChild size="sm" className="shrink-0" variant={pathname===item.to?"secondary":"ghost"}><Link to={item.to}>{item.label}</Link></Button>)}
   </nav>
