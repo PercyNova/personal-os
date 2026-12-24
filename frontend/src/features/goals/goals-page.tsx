@@ -212,7 +212,7 @@ export function GoalsPage() {
             <div className="space-y-1">
               {visibleGoals.map((goal) => {
                 const detail = details.data?.[goal.id]
-                const progress = detail ? progressFor(detail) : goal.status === "completed" ? 100 : 0
+                const progress = progressFor(detail ?? { ...goal, milestones: [] })
                 const completedBeforeTarget = goal.status === "completed"
                   && goal.baseline_value != null
                   && goal.target_value != null
