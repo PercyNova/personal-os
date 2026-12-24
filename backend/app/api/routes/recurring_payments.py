@@ -1,6 +1,4 @@
 import uuid
-from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
 from sqlmodel import select
@@ -53,8 +51,6 @@ def create_recurring_payment(
     account = owned(session, FinanceAccount, payload.account_id, current_user)
     if account.is_archived:
         raise HTTPException(status_code=400, detail="Archived accounts cannot be used")
-    if payload.start_date < date.today():
-        raise HTTPException(status_code=400, detail="Start date cannot be in the past")
     end_date = add_month(payload.start_date)
     if payload.term_months is not None:
         end_date = payload.start_date
