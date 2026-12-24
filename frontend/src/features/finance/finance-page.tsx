@@ -44,7 +44,7 @@ export function FinanceOverviewPage() {
   if(overview.error||!overview.data)return <ErrorState message={errorMessage(overview.error)} retry={()=>overview.refetch()}/>
   const d=overview.data
   return <Layout title="Finance" description="Understand what comes in, what goes out, what you owe and what you have.">
-    <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5">
       <StatCard label="Income this month" value={money(d.month_income)} hint="Recorded income"/>
       <StatCard label="Spending this month" value={money(d.month_spending)} hint="Expenses, less refunds"/>
       <StatCard label="Total debt" value={money(d.total_debt)} hint="Credit cards and loans"/>
