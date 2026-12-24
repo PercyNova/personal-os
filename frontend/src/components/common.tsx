@@ -16,12 +16,12 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-2.5 border-b border-border/70 pb-4 sm:gap-3 sm:pb-5 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="space-y-1.5">
-        <p className="text-primary text-[10px] font-semibold uppercase tracking-[0.2em]">Personal growth workspace</p>
+        
         <h1 className="text-[1.65rem] font-semibold tracking-tight sm:text-[1.8rem]">{title}</h1>
         {description ? (
-          <p className="text-muted-foreground max-w-2xl text-xs leading-relaxed sm:text-sm">{description}</p>
+          <p className="hidden sm:block text-muted-foreground max-w-2xl text-xs leading-relaxed sm:text-sm">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2 sm:justify-end">{actions}</div> : null}
@@ -43,7 +43,7 @@ export function SectionCard({
   className?: string
 }) {
   return (
-    <Card className={cn("overflow-hidden rounded-2xl border-border/80 bg-card/90", className)}>
+    <Card className={cn("overflow-hidden ", className)}>
       <CardHeader className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-6">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">

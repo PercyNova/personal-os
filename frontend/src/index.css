@@ -128,7 +128,6 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11", "ss01";
-    background-image: repeating-linear-gradient(0deg, color-mix(in oklab, var(--foreground) 2%, transparent) 0 1px, transparent 1px 4px);
   }
   button,
   [role="button"] {
@@ -174,4 +173,38 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Wallpaper per theme */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--wallpaper);
+}
+:root[data-palette="linen"] { --wallpaper: repeating-linear-gradient(90deg, color-mix(in oklab, var(--foreground) 5%, transparent) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, color-mix(in oklab, var(--foreground) 5%, transparent) 0 1px, transparent 1px 5px), radial-gradient(90% 60% at 100% 0%, color-mix(in oklab, var(--chart-2) 24%, transparent), transparent); }
+:root[data-palette="forest"] { --wallpaper: repeating-linear-gradient(94deg, transparent 0 70px, color-mix(in oklab, var(--primary) 10%, transparent) 70px 96px, transparent 96px 170px), repeating-linear-gradient(87deg, transparent 0 120px, color-mix(in oklab, var(--primary) 8%, transparent) 120px 134px, transparent 134px 260px), linear-gradient(transparent 30%, color-mix(in oklab, var(--primary) 22%, transparent)); }
+:root[data-palette="clay"] { --wallpaper: radial-gradient(circle at 85% 105%, transparent 0 18rem, color-mix(in oklab, var(--primary) 20%, transparent) 18rem 24rem, transparent 24rem 27rem, color-mix(in oklab, var(--primary) 14%, transparent) 27rem 33rem, transparent 33rem), radial-gradient(circle at 8% 8%, color-mix(in oklab, var(--chart-2) 24%, transparent) 0 9rem, transparent 9rem); }
+:root[data-palette="stone"] { --wallpaper: radial-gradient(120% 22% at 20% 68%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 70%), radial-gradient(130% 26% at 85% 88%, color-mix(in oklab, var(--primary) 30%, transparent), transparent 70%), radial-gradient(90% 18% at 70% 30%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%); }
+:root[data-palette="hearth"] { --wallpaper: radial-gradient(75% 55% at 50% 108%, color-mix(in oklab, var(--primary) 45%, transparent), transparent 70%), radial-gradient(40% 30% at 30% 100%, color-mix(in oklab, var(--chart-4) 35%, transparent), transparent), radial-gradient(60% 40% at 90% 0%, color-mix(in oklab, var(--chart-2) 14%, transparent), transparent); }
+:root[data-palette="moss"] { --wallpaper: radial-gradient(circle at 82% 14%, color-mix(in oklab, var(--chart-2) 55%, transparent) 0 3.5rem, color-mix(in oklab, var(--chart-2) 12%, transparent) 3.6rem, transparent 12rem), radial-gradient(90% 40% at 0% 100%, color-mix(in oklab, var(--primary) 32%, transparent), transparent 70%), radial-gradient(70% 30% at 100% 100%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 70%); }
+
+/* Frosted glass: mostly opaque so text stays readable */
+[data-slot="sidebar-inset"] { background: transparent; }
+:is([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="sidebar-inner"], [data-sidebar="sidebar"], .glass) {
+  background-color: color-mix(in oklab, var(--card) 76%, transparent);
+  background-image: linear-gradient(160deg, color-mix(in oklab, white 14%, transparent), transparent 40%);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 30%, transparent), 0 8px 24px -18px color-mix(in oklab, black 45%, transparent);
+}
+.dark :is([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="sidebar-inner"], [data-sidebar="sidebar"], .glass) {
+  background-image: linear-gradient(160deg, color-mix(in oklab, white 6%, transparent), transparent 40%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is([data-slot], [data-sidebar], .glass) { backdrop-filter: none; }
+  :is([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-sidebar="sidebar"], .glass) { background-color: var(--card); }
 }

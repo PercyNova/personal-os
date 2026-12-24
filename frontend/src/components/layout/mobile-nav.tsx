@@ -10,7 +10,7 @@ export function MobileNav({ hiddenPages }: { hiddenPages: string[] }) {
   const { toggleSidebar } = useSidebar()
   const items = visibleNavGroups(hiddenPages).flatMap((g) => g.items).filter((i) => PRIMARY.includes(i.url))
   return (
-    <nav aria-label="Primary" className="bg-sidebar fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Primary" className="glass fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map(({ url, title, icon: Icon }) => (
         <NavLink key={url} to={url} end className={({ isActive }) => `${ITEM} ${isActive ? "text-primary font-semibold" : "text-muted-foreground"}`}>
           <Icon className="size-5" aria-hidden />{title}
