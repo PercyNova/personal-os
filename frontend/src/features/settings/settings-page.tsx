@@ -1,3 +1,4 @@
+import { PalettePicker } from "@/features/settings/palette-picker"
 import { useEffect, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Download } from "lucide-react"
@@ -142,8 +143,9 @@ export function SettingsPage() {
               <Checkbox checked={allowJournalAi} onCheckedChange={(value) => setAllowJournalAi(Boolean(value))} />
               <span>Allow journal entries that you explicitly marked to be shared as coaching context. Off by default.</span>
             </label>
+            <PalettePicker />
             <div className="w-40 space-y-1.5">
-              <Label>Theme preference</Label>
+              <Label>Light or dark</Label>
               <Select value={theme} onValueChange={setTheme}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>

@@ -137,7 +137,7 @@ export function HabitsPage() {
   const todayProgress = todayCount ? Math.round((doneToday / todayCount) * 100) : 0
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-4">
       <PageHeader title="Habits" description="Small actions, repeated consistently. A skipped day is information, not failure." />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-muted-foreground">Filter habits and metrics by life dimension</p><Select value={selectedDimension} onValueChange={setSelectedDimension}><SelectTrigger className="w-full sm:w-64"><SelectValue placeholder="All dimensions" /></SelectTrigger><SelectContent><SelectItem value="all">All dimensions</SelectItem>{dimensions.data?.map((dimension) => <SelectItem key={dimension.id} value={dimension.id}>{dimension.name}</SelectItem>)}</SelectContent></Select></div>

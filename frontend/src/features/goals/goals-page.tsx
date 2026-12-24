@@ -172,7 +172,7 @@ export function GoalsPage() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-4">
       <PageHeader title="Goals" description="A clear view of what matters, how far you have come, and what needs attention." />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground text-sm">Keep your active priorities visible. Deadlines are optional.</p>

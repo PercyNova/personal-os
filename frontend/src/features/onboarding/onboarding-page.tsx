@@ -164,21 +164,21 @@ export function OnboardingPage() {
 
   if (profile.isLoading) {
     return (
-      <div className="mx-auto max-w-2xl p-6">
+      <div className="mx-auto max-w-2xl p-4">
         <Loading rows={3} />
       </div>
     )
   }
   if (profile.error) {
     return (
-      <div className="mx-auto max-w-2xl p-6">
+      <div className="mx-auto max-w-2xl p-4">
         <ErrorState message={errorMessage(profile.error)} />
       </div>
     )
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-4 py-10 md:p-8">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 py-10 md:p-4">
       <div className="space-y-2">
         <p className="text-muted-foreground text-xs font-semibold uppercase tracking-[0.2em]">
           Personal OS setup

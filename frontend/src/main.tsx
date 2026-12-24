@@ -8,6 +8,9 @@ import App from "@/App"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/features/auth/auth-context"
 import "@/index.css"
+import { applyPalette } from "@/lib/palette"
+
+applyPalette()
 
 const queryClient = new QueryClient({
   defaultOptions: {

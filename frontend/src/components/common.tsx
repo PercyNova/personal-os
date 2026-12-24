@@ -75,7 +75,7 @@ export function StatCard({
         <p className="text-muted-foreground text-[9px] font-semibold uppercase tracking-[0.12em] sm:text-[10px] sm:tracking-[0.16em]">
           {label}
         </p>
-        <p className="break-words text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p>
+        <p className="break-words text-2xl font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
         {progress !== undefined ? <Progress value={progress} className="h-1.5" /> : null}
         {hint ? <p className="text-muted-foreground text-[11px] leading-snug sm:text-xs sm:leading-relaxed">{hint}</p> : null}
       </CardContent>

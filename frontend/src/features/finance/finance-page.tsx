@@ -24,7 +24,7 @@ function FinanceNav() {
   </nav>
 }
 function Layout({title,description,children}:{title:string;description:string;children:ReactNode}) {
-  return <div className="space-y-4 sm:space-y-6"><PageHeader title={title} description={description}/><FinanceNav/>{children}</div>
+  return <div className="space-y-4 sm:space-y-4"><PageHeader title={title} description={description}/><FinanceNav/>{children}</div>
 }
 function TransactionRow({tx,onDelete}:{tx:FinanceTransaction;onDelete?:(id:string)=>void}) {
   const income = tx.transaction_type==="income" || tx.transaction_type==="refund"

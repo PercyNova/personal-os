@@ -105,7 +105,7 @@ export function DashboardPage() {
   const needsOnboarding = profile.data && !profile.data.onboarding_completed_at
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-4">
       <PageHeader
         title="Your life, in progress."
         description={`A clear view of what needs attention today and how your bigger priorities are moving. · ${new Date().toLocaleDateString("en-ZA", { weekday: "long", day: "numeric", month: "long" })}`}

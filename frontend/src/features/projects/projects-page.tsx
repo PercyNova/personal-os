@@ -157,7 +157,7 @@ export function ProjectsPage() {
   }))
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-4">
       <PageHeader title="Projects" description="Turn bigger ambitions into manageable work. Track delivery, deadlines and the goals each project supports." />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5 sm:gap-3">
