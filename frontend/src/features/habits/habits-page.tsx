@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, Circle, Flame, Plus, SkipForward } from "lucide-react"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
@@ -30,10 +31,15 @@ export function HabitsPage() {
   const [skipFor, setSkipFor] = useState<string | null>(null)
   const [skipReason, setSkipReason] = useState("Not practical today")
   const [showCreate, setShowCreate] = useState(false)
+  const [selectedDimension, setSelectedDimension] = useState("all")
 
   const habits = useQuery({
     queryKey: ["habits", "dashboard"],
     queryFn: async () => (await api.get<Page<HabitWithStats>>("/habits?window_days=7")).data,
+  })
+  const longRange = useQuery({
+    queryKey: ["habits", "dimension-analytics", 90],
+    queryFn: async () => (await api.get<Page<HabitWithStats>>("/habits?window_days=90")).data,
   })
   const todayHabits = useQuery({
     queryKey: ["habits", "today"],
@@ -94,7 +100,9 @@ export function HabitsPage() {
     createHabit.mutate()
   }
 
-  const weekly = habits.data?.data ?? []
+  const allWeekly = habits.data?.data ?? []
+  const weekly = selectedDimension === "all" ? allWeekly : allWeekly.filter((habit) => habit.dimension_id === selectedDimension)
+  const visibleToday = (todayHabits.data ?? []).filter((habit) => selectedDimension === "all" || habit.dimension_id === selectedDimension)
   const weeklyTotals = useMemo(() => weekly.reduce((total, habit) => {
     const stats = habit.stats
     if (!stats) return total
@@ -109,13 +117,30 @@ export function HabitsPage() {
   }, { expected: 0, completed: 0, partial: 0, skipped: 0, missed: 0, streaks: 0, longest: 0 }), [weekly])
   const denominator = Math.max(weeklyTotals.expected - weeklyTotals.skipped, 0)
   const consistency = denominator ? Math.round(((weeklyTotals.completed + weeklyTotals.partial * 0.5) / denominator) * 100) : 0
-  const doneToday = todayHabits.data?.filter((habit) => habit.today_status === "completed").length ?? 0
-  const todayCount = todayHabits.data?.length ?? 0
+  const dimensionTrends = useMemo(() => {
+    const longHabits = longRange.data?.data ?? []
+    const dimensionList = dimensions.data ?? []
+    return dimensionList.map((dimension) => {
+      const recent = allWeekly.filter((habit) => habit.dimension_id === dimension.id)
+      const long = longHabits.filter((habit) => habit.dimension_id === dimension.id)
+      const score = (items: HabitWithStats[]) => {
+        const expected = items.reduce((sum, habit) => sum + (habit.stats?.expected ?? 0), 0)
+        const skipped = items.reduce((sum, habit) => sum + (habit.stats?.skipped ?? 0), 0)
+        const credit = items.reduce((sum, habit) => sum + (habit.stats?.completed ?? 0) + (habit.stats?.partial ?? 0) * 0.5, 0)
+        return expected > skipped ? Math.round((credit / (expected - skipped)) * 100) : 0
+      }
+      return { name: dimension.name, dimensionId: dimension.id, recent: score(recent), baseline: score(long), habits: long.length }
+    }).filter((item) => item.habits > 0)
+  }, [longRange.data, allWeekly, dimensions.data])
+  const doneToday = visibleToday.filter((habit) => habit.today_status === "completed").length
+  const todayCount = visibleToday.length
   const todayProgress = todayCount ? Math.round((doneToday / todayCount) * 100) : 0
 
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader title="Habits" description="Small actions, repeated consistently. A skipped day is information, not failure." />
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-muted-foreground">Filter habits and metrics by life dimension</p><Select value={selectedDimension} onValueChange={setSelectedDimension}><SelectTrigger className="w-full sm:w-64"><SelectValue placeholder="All dimensions" /></SelectTrigger><SelectContent><SelectItem value="all">All dimensions</SelectItem>{dimensions.data?.map((dimension) => <SelectItem key={dimension.id} value={dimension.id}>{dimension.name}</SelectItem>)}</SelectContent></Select></div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <StatCard label="Done today" value={`${doneToday}/${todayCount}`} hint="Scheduled for today" />
@@ -137,7 +162,7 @@ export function HabitsPage() {
           </div>
         ) : null}
         <div className="space-y-3">
-          {todayHabits.data?.map((habit) => {
+          {visibleToday.map((habit) => {
             const status = habit.today_status
             const isSkipping = skipFor === habit.id
             return (
@@ -179,8 +204,12 @@ export function HabitsPage() {
         </div>
       </SectionCard>
 
+      <SectionCard title="Life dimension trends" description="Compare each dimension’s recent 7-day consistency with its 90-day baseline. Partial completions count as half; skipped days are excluded.">
+        {longRange.isLoading || habits.isLoading ? <Loading rows={3} /> : dimensionTrends.length ? <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={dimensionTrends} margin={{ top: 8, right: 8, left: -18, bottom: 34 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tickFormatter={(value) => `${value}%`} tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => [`${value}%`, "Consistency"]} /><Bar dataKey="baseline" name="90-day baseline" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} /><Bar dataKey="recent" name="Last 7 days" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <EmptyState title="No dimension data yet" description="Assign habits to life dimensions to see comparisons here." />}
+      </SectionCard>
+
       <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(240px,.8fr)]">
-        <SectionCard title="Your consistency" description="A rolling 7-day view across active habits.">
+        <SectionCard title="Your consistency" description={selectedDimension === "all" ? "A rolling 7-day view across active habits." : `Habits in ${dimensions.data?.find((item) => item.id === selectedDimension)?.name ?? "this dimension"}.`}>
           {habits.isLoading ? <Loading rows={3} /> : habits.error ? <ErrorState message={errorMessage(habits.error)} /> : weekly.length === 0 ? <EmptyState title="No habits yet" description="Create one small action to start building your routine." /> : (
             <div className="space-y-4">
               {weekly.map((habit) => (
