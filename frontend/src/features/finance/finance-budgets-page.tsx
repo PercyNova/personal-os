@@ -8,7 +8,6 @@ import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } fr
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import api, { errorMessage } from "@/lib/api"
 import type { FinanceBudgetSummary, FinanceBudget } from "@/types/api"
@@ -73,7 +72,7 @@ export function FinanceBudgetsPage() {
       </SectionCard>
       <SectionCard title="Category budgets" description="Progress is calculated from recorded expenses and refunds.">
         {query.isLoading?<Loading rows={5}/>:query.error?<ErrorState message={errorMessage(query.error)} retry={()=>query.refetch()}/>:data?.budgets.length?<div className="divide-y">{data.budgets.map((b: FinanceBudget)=>{
-          const pct = b.available > 0 ? Math.max(0, Number(b.spent)/Number(b.available)*100) : 0
+          const pct = Number(b.available) > 0 ? Math.max(0, Number(b.spent)/Number(b.available)*100) : 0
           const over = Number(b.remaining) < 0
           return <div key={b.id} className="space-y-2 py-3">
             <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-sm font-semibold capitalize">{b.category}</p><p className="text-xs text-muted-foreground">{b.rollover_enabled? `Includes ${money(b.rollover_amount)} rollover`:"No rollover"}</p></div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{money(b.spent)} / {money(b.available)}</p><p className={`text-xs ${over?"text-destructive":"text-muted-foreground"}`}>{over? `${money(Math.abs(Number(b.remaining)))} over`:`${money(b.remaining)} left`}</p></div></div>
