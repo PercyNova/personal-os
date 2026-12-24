@@ -1,31 +1,25 @@
-import { useState, type FormEvent } from "react"
+import { useMemo, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Check, Circle, Clock3, Flame, Plus, SkipForward, Target } from "lucide-react"
 import { toast } from "sonner"
 
-import {
-  EmptyState,
-  ErrorState,
-  Loading,
-  PageHeader,
-  SectionCard,
-  StatusBadge,
-} from "@/components/common"
+import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import api, { errorMessage } from "@/lib/api"
 import { formatPercent, today } from "@/lib/format"
 import type { HabitWithStats, LifeDimension, Page } from "@/types/api"
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const statusLabel: Record<string, string> = {
+  completed: "Done",
+  partial: "Partial",
+  skipped: "Skipped",
+  missed: "Missed",
+}
 
 export function HabitsPage() {
   const queryClient = useQueryClient()
@@ -34,16 +28,16 @@ export function HabitsPage() {
   const [dimensionId, setDimensionId] = useState("")
   const [days, setDays] = useState<number[]>([0, 1, 2, 3, 4])
   const [skipFor, setSkipFor] = useState<string | null>(null)
-  const [skipReason, setSkipReason] = useState("")
+  const [skipReason, setSkipReason] = useState("Not practical today")
+  const [showCreate, setShowCreate] = useState(false)
 
+  const habits = useQuery({
+    queryKey: ["habits", "dashboard"],
+    queryFn: async () => (await api.get<Page<HabitWithStats>>("/habits?window_days=7")).data,
+  })
   const todayHabits = useQuery({
     queryKey: ["habits", "today"],
     queryFn: async () => (await api.get<HabitWithStats[]>("/habits/today")).data,
-  })
-  const habits = useQuery({
-    queryKey: ["habits"],
-    queryFn: async () =>
-      (await api.get<Page<HabitWithStats>>("/habits?window_days=28")).data,
   })
   const dimensions = useQuery({
     queryKey: ["dimensions"],
@@ -56,42 +50,35 @@ export function HabitsPage() {
   }
 
   const log = useMutation({
-    mutationFn: async ({
-      habitId,
-      status,
-      reason,
-    }: {
-      habitId: string
-      status: string
-      reason?: string
-    }) =>
+    mutationFn: async ({ habitId, status, reason }: { habitId: string; status: string; reason?: string }) =>
       api.put(`/habits/${habitId}/logs`, {
         log_date: today(),
         status,
         skip_reason: reason ?? null,
       }),
     onSuccess: () => {
-      toast.success("Logged")
+      toast.success("Habit updated")
       setSkipFor(null)
-      setSkipReason("")
+      setSkipReason("Not practical today")
       invalidate()
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
 
   const createHabit = useMutation({
-    mutationFn: async () =>
-      api.post("/habits", {
-        title,
-        schedule_type: scheduleType,
-        dimension_id: dimensionId || null,
-        period: scheduleType === "weekly" ? "week" : "day",
-        days_of_week: scheduleType === "custom" ? days : null,
-        start_date: today(),
-      }),
+    mutationFn: async () => api.post("/habits", {
+      title: title.trim(),
+      schedule_type: scheduleType,
+      dimension_id: dimensionId || null,
+      period: scheduleType === "weekly" ? "week" : "day",
+      days_of_week: scheduleType === "custom" ? days : null,
+      start_date: today(),
+    }),
     onSuccess: () => {
       toast.success("Habit created")
       setTitle("")
+      setDimensionId("")
+      setShowCreate(false)
       invalidate()
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -107,212 +94,131 @@ export function HabitsPage() {
     createHabit.mutate()
   }
 
-  return (
-    <>
-      <PageHeader
-        title="Habits and routines"
-        description="Consistency over a meaningful period, not an unbroken streak. A legitimate skip is neutral, not a failure."
-      />
+  const weekly = habits.data?.data ?? []
+  const weeklyTotals = useMemo(() => weekly.reduce((total, habit) => {
+    const stats = habit.stats
+    if (!stats) return total
+    total.expected += stats.expected
+    total.completed += stats.completed
+    total.partial += stats.partial
+    total.skipped += stats.skipped
+    total.missed += stats.missed
+    total.streaks += stats.current_streak
+    total.longest = Math.max(total.longest, stats.longest_streak)
+    return total
+  }, { expected: 0, completed: 0, partial: 0, skipped: 0, missed: 0, streaks: 0, longest: 0 }), [weekly])
+  const denominator = Math.max(weeklyTotals.expected - weeklyTotals.skipped, 0)
+  const consistency = denominator ? Math.round(((weeklyTotals.completed + weeklyTotals.partial * 0.5) / denominator) * 100) : 0
+  const doneToday = todayHabits.data?.filter((habit) => habit.today_status === "completed").length ?? 0
+  const todayCount = todayHabits.data?.length ?? 0
+  const todayProgress = todayCount ? Math.round((doneToday / todayCount) * 100) : 0
 
-      <SectionCard
-        title="Today"
-        description="Only habits scheduled for today appear here."
-      >
-        {todayHabits.isLoading ? <Loading rows={2} /> : null}
-        {todayHabits.error ? (
-          <ErrorState message={errorMessage(todayHabits.error)} />
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader title="Habits" description="Small actions, repeated consistently. A skipped day is information, not failure." />
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <StatCard label="Done today" value={`${doneToday}/${todayCount}`} hint="Scheduled for today" />
+        <StatCard label="7-day consistency" value={formatPercent(consistency)} hint="Partial habits count half" />
+        <StatCard label="Completed this week" value={String(weeklyTotals.completed)} hint={`${weeklyTotals.partial} partial`} />
+        <StatCard label="Skipped this week" value={String(weeklyTotals.skipped)} hint="Excluded from consistency" />
+      </div>
+
+      <SectionCard title="Today's habits" description="Tap an action once to record it. You can change the status later today.">
+        {todayHabits.isLoading ? <Loading rows={3} /> : null}
+        {todayHabits.error ? <ErrorState message={errorMessage(todayHabits.error)} /> : null}
+        {!todayHabits.isLoading && !todayHabits.error && todayCount === 0 ? (
+          <EmptyState title="Nothing scheduled today" description="Enjoy the space, or add a habit with a schedule that fits your week." />
         ) : null}
-        {todayHabits.data?.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            Nothing is scheduled for today.
-          </p>
-        ) : (
-          <ul className="divide-y">
-            {todayHabits.data?.map((habit) => (
-              <li key={habit.id} className="space-y-2 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-medium">{habit.title}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {habit.stats
-                        ? `${habit.stats.completed}/${habit.stats.expected} in 28 days · ${formatPercent(
-                            habit.stats.adherence_percent,
-                          )} consistency · streak ${habit.stats.current_streak}`
-                        : ""}
-                    </p>
+        {todayCount > 0 ? (
+          <div className="mb-3 space-y-2 rounded-xl bg-muted/50 p-3">
+            <div className="flex items-center justify-between text-sm"><span className="font-medium">Today's completion</span><span className="font-semibold tabular-nums">{doneToday} of {todayCount} · {todayProgress}%</span></div>
+            <Progress value={todayProgress} />
+          </div>
+        ) : null}
+        <div className="space-y-3">
+          {todayHabits.data?.map((habit) => {
+            const status = habit.today_status
+            const isSkipping = skipFor === habit.id
+            return (
+              <div key={habit.id} className="rounded-xl border p-3 sm:p-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${status === "completed" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                    {status === "completed" ? <Check className="size-5" /> : <Circle className="size-5" />}
                   </div>
-                  <div className="flex items-center gap-2">
-                    {habit.today_status ? (
-                      <StatusBadge status={habit.today_status} />
-                    ) : null}
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        log.mutate({ habitId: habit.id, status: "completed" })
-                      }
-                    >
-                      Done
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        log.mutate({ habitId: habit.id, status: "partial" })
-                      }
-                    >
-                      Partial
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        setSkipFor(skipFor === habit.id ? null : habit.id)
-                      }
-                    >
-                      Skip
-                    </Button>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-5">{habit.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {habit.stats ? `${habit.stats.current_streak} day streak · ${formatPercent(habit.stats.adherence_percent)} this week` : "Build consistency one day at a time"}
+                    </p>
+                    {status ? <p className="mt-1 text-xs font-medium text-primary">Today: {statusLabel[status] ?? status}</p> : null}
+                  </div>
+                  <div className="hidden shrink-0 gap-1 sm:flex">
+                    <Button size="sm" onClick={() => log.mutate({ habitId: habit.id, status: "completed" })} disabled={log.isPending}><Check className="mr-1 size-4" />Done</Button>
+                    <Button size="sm" variant="outline" onClick={() => log.mutate({ habitId: habit.id, status: "partial" })} disabled={log.isPending}>Partial</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setSkipFor(isSkipping ? null : habit.id); setSkipReason("Not practical today") }}>Skip</Button>
                   </div>
                 </div>
-                {skipFor === habit.id ? (
-                  <div className="flex flex-wrap items-end gap-2">
-                    <div className="min-w-48 flex-1 space-y-1">
-                      <Label htmlFor={`skip-${habit.id}`}>Why is it skipped?</Label>
-                      <Input
-                        id={`skip-${habit.id}`}
-                        value={skipReason}
-                        onChange={(event) => setSkipReason(event.target.value)}
-                        placeholder="Travelling; schedule not realistic today"
-                      />
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:hidden">
+                  <Button className="h-11" onClick={() => log.mutate({ habitId: habit.id, status: "completed" })} disabled={log.isPending}><Check className="mr-1 size-4" />Done</Button>
+                  <Button className="h-11" variant="outline" onClick={() => log.mutate({ habitId: habit.id, status: "partial" })} disabled={log.isPending}>Partial</Button>
+                  <Button className="h-11" variant="ghost" onClick={() => { setSkipFor(isSkipping ? null : habit.id); setSkipReason("Not practical today") }}><SkipForward className="mr-1 size-4" />Skip</Button>
+                </div>
+                {isSkipping ? (
+                  <div className="mt-3 space-y-2 rounded-lg bg-muted/50 p-3">
+                    <Label htmlFor={`skip-${habit.id}`}>Reason (you can keep it brief)</Label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input id={`skip-${habit.id}`} value={skipReason} onChange={(event) => setSkipReason(event.target.value)} placeholder="e.g. Unwell, travelling, rest day" />
+                      <div className="flex gap-2"><Button className="flex-1 sm:flex-none" size="sm" disabled={!skipReason.trim() || log.isPending} onClick={() => log.mutate({ habitId: habit.id, status: "skipped", reason: skipReason.trim() })}>Confirm skip</Button><Button size="sm" variant="outline" onClick={() => setSkipFor(null)}>Cancel</Button></div>
                     </div>
-                    <Button
-                      size="sm"
-                      disabled={!skipReason.trim()}
-                      onClick={() =>
-                        log.mutate({
-                          habitId: habit.id,
-                          status: "skipped",
-                          reason: skipReason,
-                        })
-                      }
-                    >
-                      Record skip
-                    </Button>
                   </div>
                 ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </SectionCard>
-
-      <SectionCard
-        title="Create a habit"
-        description="Start with a schedule you can actually keep."
-      >
-        <form className="grid gap-3 md:grid-cols-3" onSubmit={handleCreate}>
-          <div className="space-y-1.5 md:col-span-2">
-            <Label htmlFor="habit-title">Title</Label>
-            <Input
-              id="habit-title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Morning walk"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Schedule</Label>
-            <Select value={scheduleType} onValueChange={setScheduleType}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="daily">Daily</SelectItem>
-                <SelectItem value="weekly">Weekly</SelectItem>
-                <SelectItem value="custom">Selected days</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Dimension</Label>
-            <Select value={dimensionId} onValueChange={setDimensionId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Optional" />
-              </SelectTrigger>
-              <SelectContent>
-                {dimensions.data?.map((dimension) => (
-                  <SelectItem key={dimension.id} value={dimension.id}>
-                    {dimension.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {scheduleType === "custom" ? (
-            <div className="space-y-1.5 md:col-span-2">
-              <Label>Days</Label>
-              <div className="flex flex-wrap gap-1">
-                {WEEKDAYS.map((day, index) => (
-                  <Button
-                    key={day}
-                    type="button"
-                    size="sm"
-                    variant={days.includes(index) ? "default" : "outline"}
-                    onClick={() =>
-                      setDays(
-                        days.includes(index)
-                          ? days.filter((value) => value !== index)
-                          : [...days, index],
-                      )
-                    }
-                  >
-                    {day}
-                  </Button>
-                ))}
               </div>
-            </div>
-          ) : null}
-          <div className="md:col-span-3">
-            <Button type="submit" disabled={createHabit.isPending}>
-              Create habit
-            </Button>
-          </div>
-        </form>
+            )
+          })}
+        </div>
       </SectionCard>
 
-      <SectionCard
-        title="All habits"
-        description="Rolling 28-day consistency."
-      >
-        {habits.isLoading ? <Loading rows={3} /> : null}
-        {habits.data?.data.length === 0 ? (
-          <EmptyState
-            title="No habits yet"
-            description="A habit is the smallest unit of evidence that your behaviour matches your intentions."
-          />
-        ) : (
-          <ul className="space-y-4">
-            {habits.data?.data.map((habit) => (
-              <li key={habit.id} className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="font-medium">{habit.title}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {habit.schedule_type} ·{" "}
-                    {habit.stats
-                      ? `${habit.stats.completed}/${habit.stats.expected} · streak ${habit.stats.current_streak} · longest ${habit.stats.longest_streak}`
-                      : "No data"}
-                  </span>
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(240px,.8fr)]">
+        <SectionCard title="Your consistency" description="A rolling 7-day view across active habits.">
+          {habits.isLoading ? <Loading rows={3} /> : habits.error ? <ErrorState message={errorMessage(habits.error)} /> : weekly.length === 0 ? <EmptyState title="No habits yet" description="Create one small action to start building your routine." /> : (
+            <div className="space-y-4">
+              {weekly.map((habit) => (
+                <div key={habit.id} className="space-y-2">
+                  <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{habit.title}</p><p className="text-xs text-muted-foreground">{habit.stats?.completed ?? 0} done · {habit.stats?.partial ?? 0} partial · {habit.stats?.skipped ?? 0} skipped</p></div><span className="shrink-0 text-sm font-semibold tabular-nums">{formatPercent(habit.stats?.adherence_percent ?? 0)}</span></div>
+                  <Progress value={habit.stats?.adherence_percent ?? 0} />
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Flame className="size-3" />Current {habit.stats?.current_streak ?? 0} day streak</span><span>Best {habit.stats?.longest_streak ?? 0} days</span></div>
                 </div>
-                <Progress value={habit.stats?.adherence_percent ?? 0} />
-                <p className="text-muted-foreground text-xs">
-                  {habit.stats
-                    ? `${formatPercent(habit.stats.adherence_percent)} consistency · ${habit.stats.skipped} skipped (excluded)`
-                    : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
+              ))}
+            </div>
+          )}
+        </SectionCard>
+        <SectionCard title="Weekly snapshot" description="A realistic view of how the week is going.">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Expected</p><p className="mt-1 text-2xl font-semibold tabular-nums">{weeklyTotals.expected}</p></div>
+            <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Missed</p><p className="mt-1 text-2xl font-semibold tabular-nums">{weeklyTotals.missed}</p></div>
+            <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Longest streak</p><p className="mt-1 text-2xl font-semibold tabular-nums">{weeklyTotals.longest}</p></div>
+            <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Partial credit</p><p className="mt-1 text-2xl font-semibold tabular-nums">{weeklyTotals.partial}</p></div>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">Skipped days are neutral and excluded from the consistency calculation. Partial completions count as half credit.</p>
+        </SectionCard>
+      </div>
+
+      <SectionCard title="Manage habits" description="Create a routine that fits your actual life, not an ideal week.">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">{weekly.length} active {weekly.length === 1 ? "habit" : "habits"}</p>
+          <Button size="sm" onClick={() => setShowCreate((value) => !value)}><Plus className="mr-2 size-4" />{showCreate ? "Close" : "Add habit"}</Button>
+        </div>
+        {showCreate ? (
+          <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={handleCreate}>
+            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="habit-title">Habit name</Label><Input id="habit-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Take a 15-minute walk" required /></div>
+            <div className="space-y-1.5"><Label>Schedule</Label><Select value={scheduleType} onValueChange={setScheduleType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="daily">Daily</SelectItem><SelectItem value="weekly">Weekly</SelectItem><SelectItem value="custom">Selected days</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1.5"><Label>Life dimension</Label><Select value={dimensionId || "none"} onValueChange={(value) => setDimensionId(value === "none" ? "" : value)}><SelectTrigger><SelectValue placeholder="Optional" /></SelectTrigger><SelectContent><SelectItem value="none">No dimension</SelectItem>{dimensions.data?.map((dimension) => <SelectItem key={dimension.id} value={dimension.id}>{dimension.name}</SelectItem>)}</SelectContent></Select></div>
+            {scheduleType === "custom" ? <div className="space-y-2 sm:col-span-2"><Label>Repeat on</Label><div className="grid grid-cols-4 gap-2 sm:grid-cols-7">{WEEKDAYS.map((day, index) => <Button key={day} type="button" size="sm" className="h-10" variant={days.includes(index) ? "default" : "outline"} onClick={() => setDays((current) => current.includes(index) ? current.filter((value) => value !== index) : [...current, index])}>{day}</Button>)}</div></div> : null}
+            <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button><Button type="submit" disabled={createHabit.isPending || !title.trim()}>Create habit</Button></div>
+          </form>
+        ) : null}
       </SectionCard>
-    </>
+    </div>
   )
 }
