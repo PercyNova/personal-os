@@ -1,8 +1,10 @@
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+
 from sqlalchemy import Column, Numeric
 from sqlmodel import Field
+
 from app.models.base import BaseTable
 
 class FinanceAccount(BaseTable, table=True):
