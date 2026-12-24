@@ -213,6 +213,11 @@ export function GoalsPage() {
               {visibleGoals.map((goal) => {
                 const detail = details.data?.[goal.id]
                 const progress = detail ? progressFor(detail) : goal.status === "completed" ? 100 : 0
+                const completedBeforeTarget = goal.status === "completed"
+                  && goal.baseline_value != null
+                  && goal.target_value != null
+                  && !hasReachedNumericTarget(goal)
+                const displayedStatus = completedBeforeTarget ? "active" : goal.status
                 const open = expanded === goal.id
                 const overdue = isOverdue(goal)
                 return (
@@ -220,7 +225,7 @@ export function GoalsPage() {
                     <button type="button" className="flex w-full min-w-0 items-start gap-3 text-left" onClick={() => setExpanded(open ? null : goal.id)}>
                       <div className="mt-0.5 rounded-lg bg-muted p-2"><Target className="size-4" /></div>
                       <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{goal.title}</p><StatusBadge status={goal.status} /></div>
+                        <div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{goal.title}</p><StatusBadge status={displayedStatus} /></div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>{priorityLabel(goal.priority)} priority</span><span>{goal.target_date ? `Due ${formatDate(goal.target_date)}` : "No deadline"}</span>{overdue ? <span className="text-destructive">Overdue</span> : null}</div>
                         <div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div><span className="w-10 text-right text-xs font-semibold tabular-nums">{progress}%</span></div>
                       </div>
@@ -232,7 +237,7 @@ export function GoalsPage() {
                         {detail ? <>
                           {goal.description ? <p className="text-sm text-muted-foreground">{goal.description}</p> : null}
                           <div className="flex flex-wrap gap-2">
-                            {STATUSES.map((status) => <Button key={status} size="sm" variant={goal.status === status ? "default" : "outline"} onClick={() => updateGoal.mutate({ id: goal.id, values: { status } })}>{status[0].toUpperCase() + status.slice(1)}</Button>)}
+                            {STATUSES.map((status) => <Button key={status} size="sm" variant={displayedStatus === status ? "default" : "outline"} onClick={() => updateGoal.mutate({ id: goal.id, values: { status } })}>{status[0].toUpperCase() + status.slice(1)}</Button>)}
                           </div>
                           {goal.baseline_value != null && goal.target_value != null ? (
                             <div className="grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-3">
