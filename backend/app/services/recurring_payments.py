@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime, time, UTC
+from datetime import date, datetime, time, UTC, timedelta
 from decimal import Decimal
 
 from sqlmodel import Session, select
@@ -85,10 +85,18 @@ def recurring_summary(session: Session, user_id) -> dict:
     categories: dict[str, Decimal] = {}
     due_total = ZERO
     monthly_total = ZERO
+    month_start = datetime(today.year, today.month, 1, tzinfo=UTC)
+    month_end = datetime(today.year + (today.month == 12), (today.month % 12) + 1, 1, tzinfo=UTC)
     for row in rows:
         monthly_total += row.amount
         categories[row.category] = categories.get(row.category, ZERO) + row.amount
-        if row.next_due_date.year == today.year and row.next_due_date.month == today.month:
+        due_in_month = row.next_due_date.year == today.year and row.next_due_date.month == today.month
+        paid_in_month = session.exec(select(FinanceTransaction).where(
+            FinanceTransaction.recurring_payment_id == row.id,
+            FinanceTransaction.occurred_at >= month_start,
+            FinanceTransaction.occurred_at < month_end,
+        )).first() is not None
+        if due_in_month or paid_in_month:
             due_total += row.amount
     return {
         "active_count": len(rows),
