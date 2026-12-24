@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import api, { errorMessage } from "@/lib/api"
-import type { FinanceBudgetSummary, FinanceBudget, Page } from "@/types/api"
+import type { FinanceBudgetSummary, FinanceBudget } from "@/types/api"
 
 const money = (value: number | string) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 2 }).format(Number(value))
 const categories = ["Groceries","Transport","Housing","Utilities","Eating out","Shopping","Health","Subscriptions","Entertainment","Education","Travel","Personal care","Other"]
