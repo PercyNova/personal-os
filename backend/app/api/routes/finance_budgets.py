@@ -52,7 +52,7 @@ def budget_rows(session: SessionDep, user_id: uuid.UUID, month_start: date) -> l
         rollover = ZERO
         previous_month = shift_month(month_start, -1)
         previous = by_key.get((budget.category, previous_month))
-        if budget.rollover_enabled and previous and previous.rollover_enabled:
+        if budget.rollover_enabled and previous:
             rollover = max(previous.amount - month_spend(transactions, budget.category, previous_month), ZERO)
         spent = month_spend(transactions, budget.category, month_start)
         available = budget.amount + rollover
