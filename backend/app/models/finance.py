@@ -17,7 +17,6 @@ class FinanceAccount(BaseTable, table=True):
     opening_balance: Decimal = Field(default=Decimal("0.00"), sa_column=Column(Numeric(14, 2), nullable=False))
     credit_limit: Decimal | None = Field(default=None, sa_column=Column(Numeric(14, 2), nullable=True))
     notes: str | None = None
-    recurring_payment_id: uuid.UUID | None = Field(default=None, foreign_key="recurring_payments.id", ondelete="SET NULL", index=True)
     is_archived: bool = False
 
 class FinanceTransaction(BaseTable, table=True):
@@ -32,3 +31,4 @@ class FinanceTransaction(BaseTable, table=True):
     description: str | None = Field(default=None, max_length=240)
     occurred_at: datetime = Field(default_factory=lambda: datetime.now(UTC), index=True)
     notes: str | None = None
+    recurring_payment_id: uuid.UUID | None = Field(default=None, foreign_key="recurring_payments.id", ondelete="SET NULL", index=True)
