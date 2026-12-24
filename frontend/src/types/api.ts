@@ -461,3 +461,4 @@ export interface FinanceRecurringSummary {
   paused_count: number
   spending_by_category: FinanceRecurringCategoryTotal[]
 }
+\nexport interface FinanceBudget {\n  id: string\n  category: string\n  month_start: string\n  amount: string\n  rollover_enabled: boolean\n  spent: string\n  rollover_amount: string\n  available: string\n  remaining: string\n  created_at: string | null\n}\n\nexport interface FinanceBudgetSummary {\n  month_start: string\n  total_budget: string\n  total_spent: string\n  total_available: string\n  total_remaining: string\n  budgets: FinanceBudget[]\n}\n

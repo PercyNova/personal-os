@@ -14,6 +14,7 @@ import {
   Sparkles,
   Target,
   Wallet,
+  PieChart,
   type LucideIcon,
 } from "lucide-react"
 
@@ -43,7 +44,10 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Finance",
-    items: [{ title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" }],
+    items: [
+      { title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" },
+      { title: "Budgets", url: "/finance/budgets", icon: PieChart, pageKey: "finance" },
+    ],
   },
   {
     title: "Health",
@@ -67,7 +71,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export const PAGE_OPTIONS = NAV_GROUPS
   .flatMap((group) => group.items)
-  .filter((item) => item.pageKey && item.pageKey !== "dashboard")
+  .filter((item) => item.pageKey && item.pageKey !== "dashboard" && item.url !== "/finance/budgets")
   .map((item) => ({ key: item.pageKey as string, label: item.title }))
 
 export function visibleNavGroups(hiddenPages: string[] = []): NavGroup[] {
@@ -80,7 +84,6 @@ export function visibleNavGroups(hiddenPages: string[] = []): NavGroup[] {
 }
 
 export function pageKeyForPath(pathname: string): string | null {
-  if (pathname.startsWith("/finance")) return "finance"
   if (pathname.startsWith("/finance")) return "finance"
   if (pathname === "/food" || pathname === "/health/food") return "food"
   if (pathname === "/fitness" || pathname === "/health/fitness") return "fitness"
