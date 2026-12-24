@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import api, { errorMessage } from "@/lib/api"
-import type { HealthOverview } from "@/types/api"
+import type { HealthOverview, UserSettings } from "@/types/api"
 
 const METRICS = [
   { value: "weight_kg", label: "Weight", unit: "kg" },
@@ -35,6 +35,44 @@ export function HealthOverviewPage() {
     queryKey: ["health-overview"],
     queryFn: async () => (await api.get<HealthOverview>("/health/overview")).data,
   })
+  const settings = useQuery({
+    queryKey: ["settings"],
+    queryFn: async () => (await api.get<UserSettings>("/settings")).data,
+  })
+
+  const data = overview.data
+  const weightHistory = data?.weight_history ?? []
+  const firstWeight = weightHistory[0]
+  const latestWeight = data?.latest_weight
+  const goalWeight = data?.profile.goal_weight_kg ?? null
+  const currentWeight = latestWeight?.value ?? null
+  const totalChange = firstWeight && currentWeight !== null ? currentWeight - firstWeight.value : null
+  const elapsedWeeks = firstWeight && latestWeight
+    ? (new Date(latestWeight.recorded_at).getTime() - new Date(firstWeight.recorded_at).getTime()) / (7 * 24 * 60 * 60 * 1000)
+    : 0
+  const weeklyChange = totalChange !== null && elapsedWeeks > 0 ? totalChange / elapsedWeeks : null
+  const remaining = currentWeight !== null && goalWeight !== null ? Math.abs(currentWeight - goalWeight) : null
+  const progress = firstWeight && currentWeight !== null && goalWeight !== null
+    ? Math.max(0, Math.min(100, goalWeight === firstWeight.value
+      ? (currentWeight === goalWeight ? 100 : 0)
+      : ((currentWeight - firstWeight.value) / (goalWeight - firstWeight.value)) * 100))
+    : null
+  const bmi = data?.profile.height_cm && latestWeight
+    ? latestWeight.value / ((data.profile.height_cm / 100) ** 2)
+    : null
+  const selectedMetric = METRICS.find((item) => item.value === metricType) ?? METRICS[0]
+  const chartScale = useMemo(() => {
+    const values = [...weightHistory.map((item) => item.value), ...(goalWeight === null ? [] : [goalWeight])]
+    if (!values.length) return null
+    const min = Math.min(...values) - 1
+    const max = Math.max(...values) + 1
+    const yFor = (value: number) => 96 - ((value - min) / Math.max(max - min, 1)) * 76
+    const points = weightHistory.map((item, index) => {
+      const x = 12 + (index / Math.max(weightHistory.length - 1, 1)) * 296
+      return { x, y: yFor(item.value) }
+    })
+    return { points: points.map((point) => `${point.x},${point.y}`).join(" "), targetY: goalWeight === null ? null : yFor(goalWeight) }
+  }, [weightHistory, goalWeight])
 
   const saveProfile = useMutation({
     mutationFn: async () => api.patch("/health/profile", {
@@ -62,23 +100,6 @@ export function HealthOverviewPage() {
     onError: (error) => toast.error(errorMessage(error)),
   })
 
-  const data = overview.data
-  const bmi = data?.profile.height_cm && data.latest_weight
-    ? data.latest_weight.value / ((data.profile.height_cm / 100) ** 2)
-    : null
-  const selectedMetric = METRICS.find((item) => item.value === metricType) ?? METRICS[0]
-  const chartPoints = useMemo(() => {
-    const values = data?.weight_history.map((item) => item.value) ?? []
-    if (values.length < 2) return ""
-    const min = Math.min(...values) - 1
-    const max = Math.max(...values) + 1
-    return values.map((value, index) => {
-      const x = 12 + (index / (values.length - 1)) * 296
-      const y = 86 - ((value - min) / Math.max(max - min, 1)) * 70
-      return `${x},${y}`
-    }).join(" ")
-  }, [data?.weight_history])
-
   function submitProfile(event: FormEvent) {
     event.preventDefault()
     if ((height && Number(height) <= 0) || (goal && Number(goal) <= 0)) {
@@ -104,45 +125,58 @@ export function HealthOverviewPage() {
     <>
       <PageHeader
         title="Health"
-        description="A joined-up view of your physical wellbeing: body measurements, sleep, health trends and recent training."
+        description="Track your body measurements, weight goal, sleep and recent training."
         actions={
           <>
             <Button asChild variant="outline"><Link to="/health/fitness"><Dumbbell className="mr-2 size-4" />Fitness</Link></Button>
-            <Button asChild variant="outline"><Link to="/health/food"><Apple className="mr-2 size-4" />Food</Link></Button>
+            {!settings.data?.hidden_pages.includes("food") ? <Button asChild variant="outline"><Link to="/health/food"><Apple className="mr-2 size-4" />Food</Link></Button> : null}
           </>
         }
       />
 
       <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <StatCard label="Current weight" value={data?.latest_weight ? `${data.latest_weight.value.toFixed(1)} kg` : "—"} hint={data?.latest_weight ? `Recorded ${new Date(data.latest_weight.recorded_at).toLocaleDateString()}` : "Record your first measurement"} />
-        <StatCard label="Goal weight" value={data?.profile.goal_weight_kg ? `${data.profile.goal_weight_kg} kg` : "Not set"} hint="You can change this at any time" />
-        <StatCard label="BMI" value={bmi === null ? "—" : bmi.toFixed(1)} hint={bmi === null ? "Add your height and a weight measurement" : "Screening measure; not a body-composition estimate"} />
-        <StatCard label="Sleep average" value={data?.average_sleep_7d === null || data?.average_sleep_7d === undefined ? "—" : `${data.average_sleep_7d} hrs`} hint="Average from recorded entries over 7 days" />
+        <StatCard label="Current weight" value={currentWeight === null ? "—" : `${currentWeight.toFixed(1)} kg`} hint={latestWeight ? `Recorded ${new Date(latestWeight.recorded_at).toLocaleDateString()}` : "Record your first measurement"} />
+        <StatCard label="Target weight" value={goalWeight === null ? "Not set" : `${goalWeight.toFixed(1)} kg`} hint="Your goal weight" />
+        <StatCard label="Still to go" value={remaining === null ? "—" : `${remaining.toFixed(1)} kg`} hint={remaining === null ? "Set a target and log your weight" : remaining === 0 ? "Target reached" : goalWeight !== null && currentWeight !== null && currentWeight > goalWeight ? "To lose" : "To gain"} />
+        <StatCard label="Goal progress" value={progress === null ? "—" : `${progress.toFixed(0)}%`} progress={progress ?? undefined} hint={progress === null ? "Needs a starting weight and target" : "Measured from your first recorded weight"} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+        <StatCard label="Change since start" value={totalChange === null ? "—" : `${totalChange > 0 ? "+" : ""}${totalChange.toFixed(1)} kg`} hint={firstWeight ? `Since ${new Date(firstWeight.recorded_at).toLocaleDateString()}` : "First measurement becomes your baseline"} />
+        <StatCard label="Average weekly change" value={weeklyChange === null ? "—" : `${weeklyChange > 0 ? "+" : ""}${weeklyChange.toFixed(2)} kg`} hint="Based on first and latest recorded weights" />
+        <StatCard label="BMI" value={bmi === null ? "—" : bmi.toFixed(1)} hint={bmi === null ? "Add your height and a weight measurement" : "Screening measure, not body composition"} />
+        <StatCard label="Sleep average" value={data?.average_sleep_7d == null ? "—" : `${data.average_sleep_7d} hrs`} hint="Recorded entries over 7 days" />
       </div>
 
       <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <SectionCard title="Weight trend" description="Your recorded measurements over time.">
-          {data?.weight_history.length ? (
+        <SectionCard title="Weight progress" description="Your recorded weight against your target. The first measurement is used as your starting baseline.">
+          {weightHistory.length ? (
             <>
-              <div className="mb-3 flex items-baseline justify-between gap-2">
-                <p className="text-2xl font-semibold tabular-nums">{data.latest_weight?.value.toFixed(1)} kg</p>
-                <p className="text-muted-foreground text-xs">{data.weight_history.length} measurement(s)</p>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-2xl font-semibold tabular-nums">{currentWeight?.toFixed(1)} kg</p>
+                <p className="text-xs text-muted-foreground">{weightHistory.length} measurement(s)</p>
               </div>
-              {data.weight_history.length > 1 ? (
-                <svg viewBox="0 0 320 100" role="img" aria-label="Weight trend chart" className="h-32 w-full overflow-visible">
-                  <line x1="12" y1="88" x2="308" y2="88" className="stroke-border" strokeWidth="1" />
-                  <polyline points={chartPoints} fill="none" className="stroke-primary" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {weightHistory.length > 1 && chartScale ? (
+                <svg viewBox="0 0 320 112" role="img" aria-label="Weight progress chart with target line" className="h-36 w-full overflow-visible">
+                  <line x1="12" y1="96" x2="308" y2="96" className="stroke-border" strokeWidth="1" />
+                  {chartScale.targetY !== null ? <line x1="12" y1={chartScale.targetY} x2="308" y2={chartScale.targetY} className="stroke-emerald-600" strokeWidth="1.5" strokeDasharray="5 4" /> : null}
+                  <polyline points={chartScale.points} fill="none" className="stroke-primary" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  {chartScale.points.split(" ").map((point, index) => {
+                    const [cx, cy] = point.split(",")
+                    return <circle key={index} cx={cx} cy={cy} r="3" className="fill-primary" />
+                  })}
                 </svg>
-              ) : <p className="text-muted-foreground rounded-lg bg-muted/40 p-5 text-sm">Add another measurement to see your trend.</p>}
-              <div className="text-muted-foreground mt-2 flex justify-between text-xs">
-                <span>{new Date(data.weight_history[0].recorded_at).toLocaleDateString()}</span>
-                <span>{new Date(data.weight_history[data.weight_history.length - 1].recorded_at).toLocaleDateString()}</span>
+              ) : <p className="rounded-lg bg-muted/40 p-5 text-sm text-muted-foreground">Add another measurement to see your trend.</p>}
+              <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                <span>{new Date(weightHistory[0].recorded_at).toLocaleDateString()}</span>
+                <span>{goalWeight === null ? "No target line set" : `Target: ${goalWeight.toFixed(1)} kg`}</span>
+                <span>{new Date(weightHistory[weightHistory.length - 1].recorded_at).toLocaleDateString()}</span>
               </div>
             </>
-          ) : <EmptyState title="No weight history yet" description="Add your first weight measurement to start building your progress chart." />}
+          ) : <EmptyState title="No weight history yet" description="Add your first weight measurement to start tracking your progress toward your target." />}
         </SectionCard>
 
-        <SectionCard title="Your health settings" description="Height is used to calculate BMI. Your target weight can be changed whenever your goal changes.">
+        <SectionCard title="Your health settings" description="Set your height and target weight. Your first recorded weight becomes your progress baseline.">
           <form onSubmit={submitProfile} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="health-height">Height (cm)</Label>
@@ -150,7 +184,7 @@ export function HealthOverviewPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="health-goal">Goal weight (kg)</Label>
-              <Input id="health-goal" type="number" min="1" max="500" step="0.1" value={goal} onChange={(event) => setGoal(event.target.value)} placeholder={data?.profile.goal_weight_kg ? String(data.profile.goal_weight_kg) : "Set a target"} />
+              <Input id="health-goal" type="number" min="1" max="500" step="0.1" value={goal} onChange={(event) => setGoal(event.target.value)} placeholder={goalWeight ? String(goalWeight) : "Set a target"} />
             </div>
             <Button type="submit" disabled={saveProfile.isPending}>Save health settings</Button>
           </form>
@@ -182,16 +216,16 @@ export function HealthOverviewPage() {
         <SectionCard title="Recent health signals" description="Averages are calculated only from measurements you have actually recorded.">
           <div className="divide-y">
             <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3">
-              <div className="flex items-center gap-3"><Moon className="text-muted-foreground size-5" /><div><p className="text-sm font-medium">Latest sleep</p><p className="text-muted-foreground text-xs">Estimated hours</p></div></div>
+              <div className="flex items-center gap-3"><Moon className="size-5 text-muted-foreground" /><div><p className="text-sm font-medium">Latest sleep</p><p className="text-xs text-muted-foreground">Estimated hours</p></div></div>
               <p className="font-semibold tabular-nums">{data?.latest_sleep ? `${data.latest_sleep.value} hrs` : "—"}</p>
             </div>
             <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3">
-              <div className="flex items-center gap-3"><HeartPulse className="text-muted-foreground size-5" /><div><p className="text-sm font-medium">Resting heart rate</p><p className="text-muted-foreground text-xs">7-day average</p></div></div>
+              <div className="flex items-center gap-3"><HeartPulse className="size-5 text-muted-foreground" /><div><p className="text-sm font-medium">Resting heart rate</p><p className="text-xs text-muted-foreground">7-day average</p></div></div>
               <p className="font-semibold tabular-nums">{data?.average_resting_heart_rate_7d ? `${data.average_resting_heart_rate_7d} bpm` : "—"}</p>
             </div>
             <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3">
-              <div className="flex items-center gap-3"><Scale className="text-muted-foreground size-5" /><div><p className="text-sm font-medium">Latest weight</p><p className="text-muted-foreground text-xs">Most recent entry</p></div></div>
-              <p className="font-semibold tabular-nums">{data?.latest_weight ? `${data.latest_weight.value} kg` : "—"}</p>
+              <div className="flex items-center gap-3"><Scale className="size-5 text-muted-foreground" /><div><p className="text-sm font-medium">Latest weight</p><p className="text-xs text-muted-foreground">Most recent entry</p></div></div>
+              <p className="font-semibold tabular-nums">{latestWeight ? `${latestWeight.value.toFixed(1)} kg` : "—"}</p>
             </div>
           </div>
         </SectionCard>
@@ -200,10 +234,10 @@ export function HealthOverviewPage() {
       <SectionCard title="Last workout" description="Your latest training session, pulled directly from Fitness.">
         {data?.last_workout ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
-            <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-muted"><Activity className="size-5" /></div><div><p className="font-medium">{data.last_workout.title}</p><p className="text-muted-foreground text-xs">{new Date(data.last_workout.performed_at).toLocaleString()}{data.last_workout.duration_minutes ? ` · ${data.last_workout.duration_minutes} min` : ""}</p></div></div>
+            <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-muted"><Activity className="size-5" /></div><div><p className="font-medium">{data.last_workout.title}</p><p className="text-xs text-muted-foreground">{new Date(data.last_workout.performed_at).toLocaleString()}{data.last_workout.duration_minutes ? ` · ${data.last_workout.duration_minutes} min` : ""}</p></div></div>
             <Button asChild variant="outline"><Link to="/health/fitness">Open Fitness</Link></Button>
           </div>
-        ) : <EmptyState title="No workout logged yet" description="Your most recent workout will appear here after you record one in Fitness." action={<Button asChild><Link to="/health/fitness">Go to Fitness</Link></Button>} />}
+        ) : <EmptyState title="No workout logged yet" description="Your most recent workout will appear here after you import one from Hevy." action={<Button asChild><Link to="/health/fitness">Go to Fitness</Link></Button>} />}
       </SectionCard>
     </>
   )
