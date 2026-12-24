@@ -430,3 +430,34 @@ export interface FinanceOverview {
   total_debt: string; net_worth: string; account_count: number; transaction_count_month: number;
   spending_by_category: { category: string; amount: string }[];
 }
+
+export interface FinanceRecurringPayment {
+  id: string
+  account_id: string
+  account_name: string
+  name: string
+  amount: string
+  category: string
+  merchant: string | null
+  description: string | null
+  start_date: string
+  next_due_date: string
+  end_date: string | null
+  term_months: number | null
+  occurrences_created: number
+  status: "active" | "paused" | "cancelled" | "completed"
+  created_at: string
+}
+
+export interface FinanceRecurringCategoryTotal {
+  category: string
+  amount: string
+}
+
+export interface FinanceRecurringSummary {
+  active_count: number
+  monthly_commitment: string
+  due_this_month: string
+  paused_count: number
+  spending_by_category: FinanceRecurringCategoryTotal[]
+}
