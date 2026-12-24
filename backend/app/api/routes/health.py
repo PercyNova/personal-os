@@ -114,7 +114,7 @@ def read_health_overview(session: SessionDep, current_user: CurrentUser) -> Heal
     return HealthOverview(
         profile=HealthProfilePublic.model_validate(profile),
         latest_weight=_metric(weights[0]) if weights else None,
-        weight_history=[_metric(row) for row in reversed(weights[:30])],
+        weight_history=[_metric(row) for row in reversed(weights[:500])],
         latest_sleep=_metric(sleeps[0]) if sleeps else None,
         average_sleep_7d=round(sum(recent_sleep) / len(recent_sleep), 1) if recent_sleep else None,
         average_resting_heart_rate_7d=round(sum(recent_hr) / len(recent_hr), 1) if recent_hr else None,
