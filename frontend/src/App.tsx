@@ -19,7 +19,6 @@ import { ProjectsPage } from "@/features/projects/projects-page"
 import { ReviewsPage } from "@/features/reviews/reviews-page"
 import { SettingsPage } from "@/features/settings/settings-page"
 import { FinanceAccountsPage, FinanceOverviewPage, FinanceTransactionsPage } from "@/features/finance/finance-page"
-import { FinanceAccountsPage, FinanceOverviewPage, FinanceTransactionsPage } from "@/features/finance/finance-page"
 
 export default function App() {
   return (
