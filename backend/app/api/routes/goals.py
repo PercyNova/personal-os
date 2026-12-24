@@ -24,6 +24,18 @@ router = APIRouter(prefix="/goals", tags=["goals"])
 milestones_router = APIRouter(prefix="/milestones", tags=["goals"])
 
 
+def _has_reached_numeric_target(goal: Goal) -> bool:
+    if (
+        goal.baseline_value is None
+        or goal.target_value is None
+        or goal.current_value is None
+    ):
+        return False
+    if goal.target_value >= goal.baseline_value:
+        return goal.current_value >= goal.target_value
+    return goal.current_value <= goal.target_value
+
+
 @router.get("", response_model=Page[GoalPublic])
 def list_goals(
     session: SessionDep,
@@ -89,6 +101,15 @@ def update_goal(
     data = payload.model_dump(exclude_unset=True)
     for key, value in data.items():
         setattr(goal, key, value)
+    if data.get("status") == GoalStatus.COMPLETED and (
+        goal.baseline_value is not None
+        and goal.target_value is not None
+        and not _has_reached_numeric_target(goal)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="The numeric target must be reached before completing this goal.",
+        )
     if data.get("status") == GoalStatus.COMPLETED and not goal.completed_at:
         goal.completed_at = datetime.now(UTC)
     if data.get("status") not in (None, GoalStatus.COMPLETED):
@@ -114,6 +135,15 @@ def complete_goal(
     payload: GoalComplete,
 ) -> GoalPublic:
     goal = owned(session, Goal, goal_id, current_user)
+    if (
+        goal.baseline_value is not None
+        and goal.target_value is not None
+        and not _has_reached_numeric_target(goal)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="The numeric target must be reached before completing this goal.",
+        )
     goal.status = GoalStatus.COMPLETED
     goal.completed_at = datetime.now(UTC)
     goal.completion_evidence = payload.evidence
