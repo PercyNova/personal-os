@@ -50,7 +50,7 @@ def create_transaction(*, session: SessionDep, current_user: CurrentUser, payloa
         dest = owned(session, FinanceAccount, payload.destination_account_id, current_user)
         if dest.is_archived:
             raise HTTPException(status_code=400, detail="Archived accounts cannot be used")
-    row = FinanceTransaction(user_id=current_user.id, **payload.model_dump())
+    values = payload.model_dump()\n    values["category"] = payload.category.strip().lower()\n    row = FinanceTransaction(user_id=current_user.id, **values)
     audit.record(session=session, user=current_user, entity_type="finance_transaction", entity_id=row.id, action="create", payload={"transaction_type": row.transaction_type, "amount": str(row.amount)})
     commit(session, row)
     return transaction_public(session, row)
