@@ -1,10 +1,8 @@
 import uuid
-from calendar import monthrange
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep, commit, owned
@@ -25,14 +23,14 @@ def shift_month(value: date, offset: int) -> date:
 
 def month_spend(transactions: list[FinanceTransaction], category: str, start: date) -> Decimal:
     end = shift_month(start, 1)
+    start_dt = datetime(start.year, start.month, 1, tzinfo=timezone.utc)
+    end_dt = datetime(end.year, end.month, 1, tzinfo=timezone.utc)
     total = ZERO
     for tx in transactions:
         occurred = tx.occurred_at
         if occurred.tzinfo is None:
             occurred = occurred.replace(tzinfo=timezone.utc)
-        if not (datetime(start.year, start.month, 1, tzinfo=timezone.utc) <= occurred < datetime(end.year, end.month, 1, tzinfo=timezone.utc)):
-            continue
-        if tx.category != category:
+        if not start_dt <= occurred < end_dt or tx.category != category:
             continue
         if tx.transaction_type in {"expense", "interest"}:
             total += tx.amount
@@ -52,42 +50,48 @@ def budget_rows(session: SessionDep, user_id: uuid.UUID, month_start: date) -> l
     rows = []
     for budget in budgets:
         rollover = ZERO
-        if budget.rollover_enabled:
-            previous_month = shift_month(month_start, -1)
-            previous = by_key.get((budget.category, previous_month))
-            if previous and previous.rollover_enabled:
-                previous_spent = month_spend(transactions, budget.category, previous_month)
-                rollover = max(previous.amount - previous_spent, ZERO)
+        previous_month = shift_month(month_start, -1)
+        previous = by_key.get((budget.category, previous_month))
+        if budget.rollover_enabled and previous and previous.rollover_enabled:
+            rollover = max(previous.amount - month_spend(transactions, budget.category, previous_month), ZERO)
         spent = month_spend(transactions, budget.category, month_start)
         available = budget.amount + rollover
         rows.append(FinanceBudgetPublic(
-            **budget.model_dump(), spent=spent, rollover_amount=rollover,
-            available=available, remaining=available - spent,
+            **budget.model_dump(),
+            spent=spent,
+            rollover_amount=rollover,
+            available=available,
+            remaining=available - spent,
         ))
     return rows
 
 
 @router.get("", response_model=FinanceBudgetSummary)
 def list_budgets(
-    session: SessionDep, current_user: CurrentUser,
+    session: SessionDep,
+    current_user: CurrentUser,
     month_start: date | None = Query(default=None),
 ) -> FinanceBudgetSummary:
+    month_start = month_start or date.today().replace(day=1)
     if month_start.day != 1:
         raise HTTPException(status_code=422, detail="month_start must be the first day of a month")
     rows = budget_rows(session, current_user.id, month_start)
     return FinanceBudgetSummary(
         month_start=month_start,
-        total_budget=sum((r.amount for r in rows), ZERO),
-        total_spent=sum((r.spent for r in rows), ZERO),
-        total_available=sum((r.available for r in rows), ZERO),
-        total_remaining=sum((r.remaining for r in rows), ZERO),
+        total_budget=sum((row.amount for row in rows), ZERO),
+        total_spent=sum((row.spent for row in rows), ZERO),
+        total_available=sum((row.available for row in rows), ZERO),
+        total_remaining=sum((row.remaining for row in rows), ZERO),
         budgets=rows,
     )
 
 
 @router.post("", response_model=FinanceBudgetPublic, status_code=201)
 def upsert_budget(
-    *, session: SessionDep, current_user: CurrentUser, payload: FinanceBudgetUpsert
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    payload: FinanceBudgetUpsert,
 ) -> FinanceBudgetPublic:
     category = payload.category.strip().lower()
     existing = session.exec(select(FinanceBudget).where(
@@ -103,18 +107,31 @@ def upsert_budget(
         session.refresh(existing)
     else:
         existing = FinanceBudget(
-            user_id=current_user.id, category=category, month_start=payload.month_start,
-            amount=payload.amount, rollover_enabled=payload.rollover_enabled,
+            user_id=current_user.id,
+            category=category,
+            month_start=payload.month_start,
+            amount=payload.amount,
+            rollover_enabled=payload.rollover_enabled,
         )
-        audit.record(session=session, user=current_user, entity_type="finance_budget",
-                     entity_id=existing.id, action="create",
-                     payload={"category": category, "amount": str(payload.amount)})
+        audit.record(
+            session=session,
+            user=current_user,
+            entity_type="finance_budget",
+            entity_id=existing.id,
+            action="create",
+            payload={"category": category, "amount": str(payload.amount)},
+        )
         commit(session, existing)
-    return next(r for r in budget_rows(session, current_user.id, payload.month_start) if r.id == existing.id)
+    return next(row for row in budget_rows(session, current_user.id, payload.month_start) if row.id == existing.id)
 
 
 @router.delete("/{budget_id}")
-def delete_budget(budget_id: uuid.UUID, *, session: SessionDep, current_user: CurrentUser) -> dict[str, str]:
+def delete_budget(
+    budget_id: uuid.UUID,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, str]:
     row = owned(session, FinanceBudget, budget_id, current_user)
     session.delete(row)
     session.commit()
