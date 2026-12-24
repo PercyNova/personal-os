@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import Field, model_validator
@@ -31,7 +31,7 @@ class FinanceBudgetPublic(Schema):
     rollover_amount: Decimal
     available: Decimal
     remaining: Decimal
-    created_at: date | None = None
+    created_at: datetime
 
 
 class FinanceBudgetSummary(SQLModel):
