@@ -70,7 +70,7 @@ def budget_rows(session: SessionDep, user_id: uuid.UUID, month_start: date) -> l
 @router.get("", response_model=FinanceBudgetSummary)
 def list_budgets(
     session: SessionDep, current_user: CurrentUser,
-    month_start: date = Query(default_factory=lambda: date.today().replace(day=1)),
+    month_start: date | None = Query(default=None),
 ) -> FinanceBudgetSummary:
     if month_start.day != 1:
         raise HTTPException(status_code=422, detail="month_start must be the first day of a month")
