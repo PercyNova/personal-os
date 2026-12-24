@@ -1,8 +1,8 @@
+import uuid
 from collections import defaultdict
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
-import uuid
 
 from sqlmodel import Session, select
 
