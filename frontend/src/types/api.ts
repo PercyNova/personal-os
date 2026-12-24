@@ -294,6 +294,7 @@ export interface UserSettings {
   allow_journal_ai: boolean
   allow_ai_analysis: boolean
   notification_preferences: Record<string, unknown>
+  hidden_pages: string[]
   theme: string
   week_starts_on: number
 }
