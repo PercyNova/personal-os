@@ -18,7 +18,7 @@ const categories = ["Groceries","Transport","Housing","Utilities","Eating out","
 
 function FinanceNav() {
   const { pathname } = useLocation()
-  const links = [{to:"/finance",label:"Overview"},{to:"/finance/transactions",label:"Transactions"},{to:"/finance/accounts",label:"Accounts & debt"}]
+  const links = [{to:"/finance",label:"Overview"},{to:"/finance/transactions",label:"Transactions"},{to:"/finance/accounts",label:"Accounts & debt"},{to:"/finance/recurring",label:"Recurring"}]
   return <nav aria-label="Finance sections" className="flex w-full gap-1 overflow-x-auto rounded-xl border bg-card/70 p-1">
     {links.map((item)=><Button key={item.to} asChild size="sm" className="shrink-0" variant={pathname===item.to?"secondary":"ghost"}><Link to={item.to}>{item.label}</Link></Button>)}
   </nav>
@@ -39,6 +39,7 @@ function TransactionRow({tx,onDelete}:{tx:FinanceTransaction;onDelete?:(id:strin
 export function FinanceOverviewPage() {
   const overview=useQuery({queryKey:["finance-overview"],queryFn:async()=>(await api.get<FinanceOverview>("/finance/overview")).data})
   const recent=useQuery({queryKey:["finance-transactions",8],queryFn:async()=>(await api.get<Page<FinanceTransaction>>("/finance/transactions?limit=8")).data})
+  const recurring=useQuery({queryKey:["finance-recurring-summary"],queryFn:async()=>(await api.get<import("@/types/api").FinanceRecurringSummary>("/finance/recurring/summary")).data})
   if(overview.isLoading)return <Loading rows={5}/>
   if(overview.error||!overview.data)return <ErrorState message={errorMessage(overview.error)} retry={()=>overview.refetch()}/>
   const d=overview.data
@@ -47,6 +48,7 @@ export function FinanceOverviewPage() {
       <StatCard label="Income this month" value={money(d.month_income)} hint="Recorded income"/>
       <StatCard label="Spending this month" value={money(d.month_spending)} hint="Expenses, less refunds"/>
       <StatCard label="Total debt" value={money(d.total_debt)} hint="Credit cards and loans"/>
+      <StatCard label="Monthly commitments" value={money(recurring.data?.monthly_commitment??0)} hint={`${recurring.data?.active_count??0} active recurring payments`}/>
       <StatCard label="Net worth" value={money(d.net_worth)} hint="Assets minus debt"/>
     </div>
     <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-[1.2fr_1fr]">
