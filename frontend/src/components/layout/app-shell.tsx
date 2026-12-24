@@ -15,7 +15,8 @@ export function AppShell() {
     queryFn: async () => (await api.get<UserSettings>("/settings")).data,
   })
   const pageKey = pageKeyForPath(pathname)
-  const isHidden = pageKey && settings.data?.hidden_pages.includes(pageKey)
+  const hiddenPages = settings.data?.hidden_pages ?? ["food"]
+  const isHidden = pageKey && hiddenPages.includes(pageKey)
 
   if (isHidden) return <Navigate to="/" replace />
 
