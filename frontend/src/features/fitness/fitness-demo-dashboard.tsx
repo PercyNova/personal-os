@@ -104,12 +104,12 @@ export function FitnessDemoDashboard() {
           <div className="h-52 w-full sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={weekly} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <defs><linearGradient id="demoVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} /><stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} /></linearGradient></defs>
+                <defs><linearGradient id="demoVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--primary)" stopOpacity={0.02} /></linearGradient></defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                 <XAxis dataKey="week" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} width={48} />
                 <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} kg`, "Volume"]} />
-                <Area type="monotone" dataKey="volume" stroke="hsl(var(--primary))" fill="url(#demoVolumeFill)" strokeWidth={2.5} />
+                <Area type="monotone" dataKey="volume" stroke="var(--primary)" fill="url(#demoVolumeFill)" strokeWidth={2.5} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -122,7 +122,7 @@ export function FitnessDemoDashboard() {
                 <XAxis dataKey="week" tickLine={false} axisLine={false} />
                 <YAxis allowDecimals={false} domain={[0, 4]} tickLine={false} axisLine={false} />
                 <Tooltip formatter={(value) => [value, "Workouts"]} />
-                <Bar dataKey="workouts" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="workouts" fill="var(--primary)" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -138,7 +138,7 @@ export function FitnessDemoDashboard() {
                 <XAxis dataKey="week" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} width={42} />
                 <Tooltip formatter={(value) => [`${value} kg`, "Working load"]} />
-                <Line type="monotone" dataKey="chestPress" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="chestPress" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

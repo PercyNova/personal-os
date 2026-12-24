@@ -1,0 +1,255 @@
+diff --git a/frontend/src/charts.css b/frontend/src/charts.css
+new file mode 100644
+index 0000000..ba4af73
+--- /dev/null
++++ b/frontend/src/charts.css
+@@ -0,0 +1,36 @@
++/* One look for every chart, in every theme, light and dark */
++html:root {
++  --chart-2: oklch(0.55 0.09 calc(var(--ah, 55) + 75));
++  --chart-3: oklch(0.52 0.08 calc(var(--ah, 55) + 165));
++  --chart-4: oklch(0.55 0.1 calc(var(--ah, 55) - 50));
++  --chart-5: oklch(0.52 0.07 calc(var(--ah, 55) + 240));
++  --success: oklch(0.48 0.09 145);
++  --warning: oklch(0.5 0.1 65);
++  --info: oklch(0.48 0.07 230);
++}
++html.dark {
++  --chart-2: oklch(0.76 0.09 calc(var(--ah, 55) + 75));
++  --chart-3: oklch(0.72 0.08 calc(var(--ah, 55) + 165));
++  --chart-4: oklch(0.74 0.1 calc(var(--ah, 55) - 50));
++  --chart-5: oklch(0.72 0.07 calc(var(--ah, 55) + 240));
++  --success: oklch(0.76 0.1 145);
++  --warning: oklch(0.8 0.1 75);
++  --info: oklch(0.76 0.08 230);
++}
++.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick-value tspan { fill: var(--muted-foreground); }
++.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--border); }
++.recharts-cartesian-grid line { stroke: var(--border); stroke-opacity: 0.8; }
++.recharts-rectangle.recharts-tooltip-cursor { fill: color-mix(in oklab, var(--foreground) 8%, transparent); }
++.recharts-curve.recharts-tooltip-cursor { stroke: var(--muted-foreground); stroke-dasharray: 4 4; }
++.recharts-active-dot circle { stroke: var(--card); stroke-width: 2; }
++.recharts-pie-sector path { stroke: var(--card); stroke-width: 2; }
++.recharts-bar-rectangle:hover, .recharts-pie-sector:hover { filter: brightness(1.1) saturate(1.15); }
++.recharts-default-tooltip {
++  background: var(--popover) !important;
++  border: 1px solid var(--border) !important;
++  border-radius: var(--radius);
++  color: var(--popover-foreground);
++  font-size: 0.8125rem;
++  box-shadow: 0 8px 24px -16px color-mix(in oklab, black 50%, transparent);
++}
++.recharts-tooltip-item, .recharts-tooltip-label { color: var(--popover-foreground) !important; }
+diff --git a/frontend/src/components/common.tsx b/frontend/src/components/common.tsx
+index 7da0647..544b4bd 100644
+--- a/frontend/src/components/common.tsx
++++ b/frontend/src/components/common.tsx
+@@ -131,17 +131,17 @@ export function ErrorState({
+ }
+ 
+ const STATUS_VARIANTS: Record<string, string> = {
+-  active: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+-  completed: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+-  confirmed: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+-  accepted: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+-  proposed: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
+-  in_progress: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
+-  planned: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
++  active: "border-[var(--success)]/30 bg-[var(--success)]/10 text-[var(--success)]",
++  completed: "border-[var(--success)]/30 bg-[var(--success)]/10 text-[var(--success)]",
++  confirmed: "border-[var(--success)]/30 bg-[var(--success)]/10 text-[var(--success)]",
++  accepted: "border-[var(--success)]/30 bg-[var(--success)]/10 text-[var(--success)]",
++  proposed: "border-[var(--info)]/30 bg-[var(--info)]/10 text-[var(--info)]",
++  in_progress: "border-[var(--info)]/30 bg-[var(--info)]/10 text-[var(--info)]",
++  planned: "border-[var(--info)]/30 bg-[var(--info)]/10 text-[var(--info)]",
+   draft: "border-muted-foreground/30 bg-muted text-muted-foreground",
+-  paused: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300",
+-  deferred: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300",
+-  skipped: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300",
++  paused: "border-[var(--warning)]/30 bg-[var(--warning)]/10 text-[var(--warning)]",
++  deferred: "border-[var(--warning)]/30 bg-[var(--warning)]/10 text-[var(--warning)]",
++  skipped: "border-[var(--warning)]/30 bg-[var(--warning)]/10 text-[var(--warning)]",
+   rejected: "border-destructive/30 bg-destructive/10 text-destructive",
+   cancelled: "border-muted-foreground/30 bg-muted text-muted-foreground",
+   superseded: "border-muted-foreground/30 bg-muted text-muted-foreground",
+diff --git a/frontend/src/features/dashboard/dashboard-page.tsx b/frontend/src/features/dashboard/dashboard-page.tsx
+index e435ae5..f8c5d93 100644
+--- a/frontend/src/features/dashboard/dashboard-page.tsx
++++ b/frontend/src/features/dashboard/dashboard-page.tsx
+@@ -157,7 +157,7 @@ export function DashboardPage() {
+ 
+           {showDimensions ? <SectionCard title="Life dimensions" description="Your eight areas of life, assessed on their own scales." actions={<Button asChild size="sm" variant="ghost"><Link to="/dimensions">Explore <ArrowRight className="ml-1 size-3" /></Link></Button>}>
+             {dimensions.length ? <div className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">{dimensions.map((item) => <div key={item.dimension_id} className="min-w-0 space-y-1.5">
+-              <div className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-medium">{item.name}</span><span className="shrink-0 tabular-nums">{item.latest_score ?? "—"}{item.delta !== null ? <span className={`ml-1 ${item.delta >= 0 ? "text-emerald-600" : "text-amber-600"}`}>{item.delta > 0 ? "+" : ""}{item.delta}</span> : null}</span></div>
++              <div className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-medium">{item.name}</span><span className="shrink-0 tabular-nums">{item.latest_score ?? "—"}{item.delta !== null ? <span className={`ml-1 ${item.delta >= 0 ? "text-[var(--success)]" : "text-[var(--warning)]"}`}>{item.delta > 0 ? "+" : ""}{item.delta}</span> : null}</span></div>
+               <Progress value={item.latest_score == null ? 0 : Math.max(0, Math.min(100, item.latest_score * 10))} className="h-1.5" />
+             </div>)}</div> : <EmptyState title="No dimensions yet" description="Assess your life areas to create a baseline." />}
+           </SectionCard> : null}
+diff --git a/frontend/src/features/dimensions/dimensions-page.tsx b/frontend/src/features/dimensions/dimensions-page.tsx
+index 1c9442e..b132b9f 100644
+--- a/frontend/src/features/dimensions/dimensions-page.tsx
++++ b/frontend/src/features/dimensions/dimensions-page.tsx
+@@ -120,7 +120,7 @@ export function DimensionsPage() {
+                 className={`min-w-0 rounded-xl border p-3 text-left transition-colors hover:bg-accent/50 sm:p-4 ${dimension?.id === item.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/15" : "border-border/70 bg-card/50"}`}>
+                 <div className="flex items-center justify-between gap-1">
+                   <span className="text-muted-foreground font-mono text-[10px] tracking-wider">{item.code}</span>
+-                  {item.delta !== null ? <span className={`flex items-center text-[11px] tabular-nums ${item.delta > 0 ? "text-emerald-600" : item.delta < 0 ? "text-amber-600" : "text-muted-foreground"}`}>
++                  {item.delta !== null ? <span className={`flex items-center text-[11px] tabular-nums ${item.delta > 0 ? "text-[var(--success)]" : item.delta < 0 ? "text-[var(--warning)]" : "text-muted-foreground"}`}>
+                     {item.delta > 0 ? <ArrowUpRight className="size-3" /> : item.delta < 0 ? <ArrowDownRight className="size-3" /> : null}{item.delta > 0 ? "+" : ""}{item.delta}
+                   </span> : <span className="text-muted-foreground text-[10px]">—</span>}
+                 </div>
+diff --git a/frontend/src/features/finance/finance-page.tsx b/frontend/src/features/finance/finance-page.tsx
+index 24b457d..68cf2e4 100644
+--- a/frontend/src/features/finance/finance-page.tsx
++++ b/frontend/src/features/finance/finance-page.tsx
+@@ -30,9 +30,9 @@ function TransactionRow({tx,onDelete}:{tx:FinanceTransaction;onDelete?:(id:strin
+   const income = tx.transaction_type==="income" || tx.transaction_type==="refund"
+   const transfer = tx.transaction_type==="transfer"
+   return <div className="flex items-center gap-3 py-3">
+-    <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">{transfer?<ArrowLeftRight className="size-4"/>:income?<ArrowDownLeft className="size-4 text-emerald-600"/>:<ArrowUpRight className="size-4 text-destructive"/>}</div>
++    <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">{transfer?<ArrowLeftRight className="size-4"/>:income?<ArrowDownLeft className="size-4 text-[var(--success)]"/>:<ArrowUpRight className="size-4 text-destructive"/>}</div>
+     <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{tx.merchant||tx.description||tx.category}</p><p className="truncate text-xs text-muted-foreground">{tx.account_name}{tx.destination_account_name?` → ${tx.destination_account_name}`:""} · {new Date(tx.occurred_at).toLocaleDateString("en-ZA")}</p></div>
+-    <div className="shrink-0 text-right"><p className={`text-sm font-semibold tabular-nums ${income?"text-emerald-600":""}`}>{income?"+":transfer?"":"−"}{money(tx.amount)}</p>{onDelete?<button className="text-xs text-muted-foreground underline" onClick={()=>onDelete(tx.id)}>Delete</button>:null}</div>
++    <div className="shrink-0 text-right"><p className={`text-sm font-semibold tabular-nums ${income?"text-[var(--success)]":""}`}>{income?"+":transfer?"":"−"}{money(tx.amount)}</p>{onDelete?<button className="text-xs text-muted-foreground underline" onClick={()=>onDelete(tx.id)}>Delete</button>:null}</div>
+   </div>
+ }
+ 
+diff --git a/frontend/src/features/fitness/fitness-demo-dashboard.tsx b/frontend/src/features/fitness/fitness-demo-dashboard.tsx
+index 6a8c55c..a7e206f 100644
+--- a/frontend/src/features/fitness/fitness-demo-dashboard.tsx
++++ b/frontend/src/features/fitness/fitness-demo-dashboard.tsx
+@@ -104,12 +104,12 @@ export function FitnessDemoDashboard() {
+           <div className="h-52 w-full sm:h-64">
+             <ResponsiveContainer width="100%" height="100%">
+               <AreaChart data={weekly} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+-                <defs><linearGradient id="demoVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} /><stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} /></linearGradient></defs>
++                <defs><linearGradient id="demoVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--primary)" stopOpacity={0.02} /></linearGradient></defs>
+                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                 <XAxis dataKey="week" tickLine={false} axisLine={false} />
+                 <YAxis tickLine={false} axisLine={false} width={48} />
+                 <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} kg`, "Volume"]} />
+-                <Area type="monotone" dataKey="volume" stroke="hsl(var(--primary))" fill="url(#demoVolumeFill)" strokeWidth={2.5} />
++                <Area type="monotone" dataKey="volume" stroke="var(--primary)" fill="url(#demoVolumeFill)" strokeWidth={2.5} />
+               </AreaChart>
+             </ResponsiveContainer>
+           </div>
+@@ -122,7 +122,7 @@ export function FitnessDemoDashboard() {
+                 <XAxis dataKey="week" tickLine={false} axisLine={false} />
+                 <YAxis allowDecimals={false} domain={[0, 4]} tickLine={false} axisLine={false} />
+                 <Tooltip formatter={(value) => [value, "Workouts"]} />
+-                <Bar dataKey="workouts" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} />
++                <Bar dataKey="workouts" fill="var(--primary)" radius={[5, 5, 0, 0]} />
+               </BarChart>
+             </ResponsiveContainer>
+           </div>
+@@ -138,7 +138,7 @@ export function FitnessDemoDashboard() {
+                 <XAxis dataKey="week" tickLine={false} axisLine={false} />
+                 <YAxis tickLine={false} axisLine={false} width={42} />
+                 <Tooltip formatter={(value) => [`${value} kg`, "Working load"]} />
+-                <Line type="monotone" dataKey="chestPress" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3 }} />
++                <Line type="monotone" dataKey="chestPress" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} />
+               </LineChart>
+             </ResponsiveContainer>
+           </div>
+diff --git a/frontend/src/features/fitness/fitness-page.tsx b/frontend/src/features/fitness/fitness-page.tsx
+index 4eddb4b..2934066 100644
+--- a/frontend/src/features/fitness/fitness-page.tsx
++++ b/frontend/src/features/fitness/fitness-page.tsx
+@@ -179,12 +179,12 @@ export function FitnessPage() {
+                   {weeklyWorkouts.length ? <div className="h-52 w-full sm:h-64">
+                     <ResponsiveContainer width="100%" height="100%">
+                       <AreaChart data={weeklyWorkouts} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+-                        <defs><linearGradient id="fitnessVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} /><stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} /></linearGradient></defs>
++                        <defs><linearGradient id="fitnessVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--primary)" stopOpacity={0.02} /></linearGradient></defs>
+                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                         <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
+                         <YAxis tickLine={false} axisLine={false} width={48} />
+                         <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} kg`, "Volume"]} />
+-                        <Area type="monotone" dataKey="volume" stroke="hsl(var(--primary))" fill="url(#fitnessVolumeFill)" strokeWidth={2.5} />
++                        <Area type="monotone" dataKey="volume" stroke="var(--primary)" fill="url(#fitnessVolumeFill)" strokeWidth={2.5} />
+                       </AreaChart>
+                     </ResponsiveContainer>
+                   </div> : <EmptyState title="Not enough workout data" description="Import Hevy workouts to build a weekly volume trend." />}
+@@ -197,7 +197,7 @@ export function FitnessPage() {
+                         <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
+                         <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+                         <Tooltip />
+-                        <Bar dataKey="workouts" name="Workouts" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} />
++                        <Bar dataKey="workouts" name="Workouts" fill="var(--primary)" radius={[5, 5, 0, 0]} />
+                       </BarChart>
+                     </ResponsiveContainer>
+                   </div> : <EmptyState title="No training frequency yet" description="Your weekly workout count will appear after importing sessions." />}
+@@ -211,7 +211,7 @@ export function FitnessPage() {
+                       <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
+                       <YAxis tickLine={false} axisLine={false} width={52} />
+                       <Tooltip formatter={(value) => [Number(value).toLocaleString(), "Average steps"]} />
+-                      <Line type="monotone" dataKey="average" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3 }} />
++                      <Line type="monotone" dataKey="average" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} />
+                     </LineChart>
+                   </ResponsiveContainer>
+                 </div> : <EmptyState title="No step history yet" description="Record daily steps in Health. They will appear here as averages and weekly trends." />}
+diff --git a/frontend/src/features/habits/habits-page.tsx b/frontend/src/features/habits/habits-page.tsx
+index 789e56d..4c9a91d 100644
+--- a/frontend/src/features/habits/habits-page.tsx
++++ b/frontend/src/features/habits/habits-page.tsx
+@@ -205,7 +205,7 @@ export function HabitsPage() {
+       </SectionCard>
+ 
+       <SectionCard title="Life dimension trends" description="Compare each dimension’s recent 7-day consistency with its 90-day baseline. Partial completions count as half; skipped days are excluded.">
+-        {longRange.isLoading || habits.isLoading ? <Loading rows={3} /> : dimensionTrends.length ? <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={dimensionTrends} margin={{ top: 8, right: 8, left: -18, bottom: 34 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tickFormatter={(value) => `${value}%`} tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => [`${value}%`, "Consistency"]} /><Bar dataKey="baseline" name="90-day baseline" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} /><Bar dataKey="recent" name="Last 7 days" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <EmptyState title="No dimension data yet" description="Assign habits to life dimensions to see comparisons here." />}
++        {longRange.isLoading || habits.isLoading ? <Loading rows={3} /> : dimensionTrends.length ? <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={dimensionTrends} margin={{ top: 8, right: 8, left: -18, bottom: 34 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tickFormatter={(value) => `${value}%`} tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => [`${value}%`, "Consistency"]} /><Bar dataKey="baseline" name="90-day baseline" fill="var(--muted-foreground)" radius={[4, 4, 0, 0]} /><Bar dataKey="recent" name="Last 7 days" fill="var(--primary)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <EmptyState title="No dimension data yet" description="Assign habits to life dimensions to see comparisons here." />}
+       </SectionCard>
+ 
+       <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(240px,.8fr)]">
+diff --git a/frontend/src/features/health/health-overview-page.tsx b/frontend/src/features/health/health-overview-page.tsx
+index b45352c..78cba7c 100644
+--- a/frontend/src/features/health/health-overview-page.tsx
++++ b/frontend/src/features/health/health-overview-page.tsx
+@@ -159,11 +159,11 @@ export function HealthOverviewPage() {
+               {weightHistory.length > 1 && chartScale ? (
+                 <svg viewBox="0 0 320 112" role="img" aria-label="Weight progress chart with target line" className="h-36 w-full overflow-visible">
+                   <line x1="12" y1="96" x2="308" y2="96" className="stroke-border" strokeWidth="1" />
+-                  {chartScale.targetY !== null ? <line x1="12" y1={chartScale.targetY} x2="308" y2={chartScale.targetY} className="stroke-emerald-600" strokeWidth="1.5" strokeDasharray="5 4" /> : null}
++                  {chartScale.targetY !== null ? <line x1="12" y1={chartScale.targetY} x2="308" y2={chartScale.targetY} className="stroke-[var(--success)]" strokeWidth="1.5" strokeDasharray="5 4" /> : null}
+                   <polyline points={chartScale.points} fill="none" className="stroke-primary" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                   {chartScale.points.split(" ").map((point, index) => {
+                     const [cx, cy] = point.split(",")
+-                    return <circle key={index} cx={cx} cy={cy} r="3" className="fill-primary" />
++                    return <circle key={index} cx={cx} cy={cy} r="4" className="fill-primary stroke-card stroke-2 hover:stroke-[6px] hover:stroke-primary/30"><title>{`${weightHistory[index]?.value} kg`}</title></circle>
+                   })}
+                 </svg>
+               ) : <p className="rounded-lg bg-muted/40 p-5 text-sm text-muted-foreground">Add another measurement to see your trend.</p>}
+diff --git a/frontend/src/features/projects/projects-page.tsx b/frontend/src/features/projects/projects-page.tsx
+index 7a95d42..cc54a64 100644
+--- a/frontend/src/features/projects/projects-page.tsx
++++ b/frontend/src/features/projects/projects-page.tsx
+@@ -26,7 +26,7 @@ const STATUS_LABELS: Record<string, string> = {
+   done: "Done",
+ }
+ 
+-const CHART_COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--muted-foreground))", "hsl(var(--chart-5))"]
++const CHART_COLORS = ["var(--primary)", "var(--chart-2)", "var(--chart-3)", "var(--muted-foreground)", "var(--chart-5)"]
+ 
+ export function ProjectsPage() {
+   const queryClient = useQueryClient()
+@@ -178,7 +178,7 @@ export function ProjectsPage() {
+                   <XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={62} tick={{ fontSize: 11 }} />
+                   <YAxis domain={[0, 100]} tickFormatter={(value) => `${value}%`} tick={{ fontSize: 11 }} />
+                   <Tooltip formatter={(value) => [`${value}%`, "Tasks completed"]} />
+-                  <Bar dataKey="progress" name="Progress" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} />
++                  <Bar dataKey="progress" name="Progress" fill="var(--primary)" radius={[5, 5, 0, 0]} />
+                 </BarChart>
+               </ResponsiveContainer>
+             </div>
+diff --git a/frontend/src/main.tsx b/frontend/src/main.tsx
+index ee4b61b..973391e 100644
+--- a/frontend/src/main.tsx
++++ b/frontend/src/main.tsx
+@@ -8,6 +8,7 @@ import App from "@/App"
+ import { ThemeProvider } from "@/components/theme-provider"
+ import { AuthProvider } from "@/features/auth/auth-context"
+ import "@/index.css"
++import "@/charts.css"
+ import { applyPalette } from "@/lib/palette"
+ 
+ applyPalette()

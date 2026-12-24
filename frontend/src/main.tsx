@@ -8,6 +8,7 @@ import App from "@/App"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/features/auth/auth-context"
 import "@/index.css"
+import "@/charts.css"
 import { applyPalette } from "@/lib/palette"
 
 applyPalette()

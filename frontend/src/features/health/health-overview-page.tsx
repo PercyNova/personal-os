@@ -159,11 +159,11 @@ export function HealthOverviewPage() {
               {weightHistory.length > 1 && chartScale ? (
                 <svg viewBox="0 0 320 112" role="img" aria-label="Weight progress chart with target line" className="h-36 w-full overflow-visible">
                   <line x1="12" y1="96" x2="308" y2="96" className="stroke-border" strokeWidth="1" />
-                  {chartScale.targetY !== null ? <line x1="12" y1={chartScale.targetY} x2="308" y2={chartScale.targetY} className="stroke-emerald-600" strokeWidth="1.5" strokeDasharray="5 4" /> : null}
+                  {chartScale.targetY !== null ? <line x1="12" y1={chartScale.targetY} x2="308" y2={chartScale.targetY} className="stroke-[var(--success)]" strokeWidth="1.5" strokeDasharray="5 4" /> : null}
                   <polyline points={chartScale.points} fill="none" className="stroke-primary" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                   {chartScale.points.split(" ").map((point, index) => {
                     const [cx, cy] = point.split(",")
-                    return <circle key={index} cx={cx} cy={cy} r="3" className="fill-primary" />
+                    return <circle key={index} cx={cx} cy={cy} r="4" className="fill-primary stroke-card stroke-2 hover:stroke-[6px] hover:stroke-primary/30"><title>{`${weightHistory[index]?.value} kg`}</title></circle>
                   })}
                 </svg>
               ) : <p className="rounded-lg bg-muted/40 p-5 text-sm text-muted-foreground">Add another measurement to see your trend.</p>}

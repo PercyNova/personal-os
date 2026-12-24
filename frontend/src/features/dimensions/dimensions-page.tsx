@@ -152,7 +152,7 @@ export function DimensionsPage() {
                 className={`min-w-0 rounded-xl border p-3 text-left transition-colors hover:bg-accent/50 sm:p-4 ${dimension?.id === item.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/15" : "border-border/70 bg-card/50"}`}>
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-muted-foreground font-mono text-[10px] tracking-wider">{item.code}</span>
-                  {item.delta !== null ? <span className={`flex items-center text-[11px] tabular-nums ${item.delta > 0 ? "text-emerald-600" : item.delta < 0 ? "text-amber-600" : "text-muted-foreground"}`}>
+                  {item.delta !== null ? <span className={`flex items-center text-[11px] tabular-nums ${item.delta > 0 ? "text-[var(--success)]" : item.delta < 0 ? "text-[var(--warning)]" : "text-muted-foreground"}`}>
                     {item.delta > 0 ? <ArrowUpRight className="size-3" /> : item.delta < 0 ? <ArrowDownRight className="size-3" /> : null}{item.delta > 0 ? "+" : ""}{item.delta}
                   </span> : <span className="text-muted-foreground text-[10px]">—</span>}
                 </div>

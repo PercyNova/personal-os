@@ -179,12 +179,12 @@ export function FitnessPage() {
                   {weeklyWorkouts.length ? <div className="h-52 w-full sm:h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={weeklyWorkouts} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                        <defs><linearGradient id="fitnessVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} /><stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} /></linearGradient></defs>
+                        <defs><linearGradient id="fitnessVolumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--primary)" stopOpacity={0.02} /></linearGradient></defs>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                         <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
                         <YAxis tickLine={false} axisLine={false} width={48} />
                         <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} kg`, "Volume"]} />
-                        <Area type="monotone" dataKey="volume" stroke="hsl(var(--primary))" fill="url(#fitnessVolumeFill)" strokeWidth={2.5} />
+                        <Area type="monotone" dataKey="volume" stroke="var(--primary)" fill="url(#fitnessVolumeFill)" strokeWidth={2.5} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div> : <EmptyState title="Not enough workout data" description="Import Hevy workouts to build a weekly volume trend." />}
@@ -197,7 +197,7 @@ export function FitnessPage() {
                         <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
                         <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
                         <Tooltip />
-                        <Bar dataKey="workouts" name="Workouts" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} />
+                        <Bar dataKey="workouts" name="Workouts" fill="var(--primary)" radius={[5, 5, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div> : <EmptyState title="No training frequency yet" description="Your weekly workout count will appear after importing sessions." />}
@@ -211,7 +211,7 @@ export function FitnessPage() {
                       <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
                       <YAxis tickLine={false} axisLine={false} width={52} />
                       <Tooltip formatter={(value) => [Number(value).toLocaleString(), "Average steps"]} />
-                      <Line type="monotone" dataKey="average" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="average" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div> : <EmptyState title="No step history yet" description="Record daily steps in Health. They will appear here as averages and weekly trends." />}

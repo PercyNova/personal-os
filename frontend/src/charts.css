@@ -1,0 +1,36 @@
+/* One look for every chart, in every theme, light and dark */
+html:root {
+  --chart-2: oklch(0.55 0.09 calc(var(--ah, 55) + 75));
+  --chart-3: oklch(0.52 0.08 calc(var(--ah, 55) + 165));
+  --chart-4: oklch(0.55 0.1 calc(var(--ah, 55) - 50));
+  --chart-5: oklch(0.52 0.07 calc(var(--ah, 55) + 240));
+  --success: oklch(0.48 0.09 145);
+  --warning: oklch(0.5 0.1 65);
+  --info: oklch(0.48 0.07 230);
+}
+html.dark {
+  --chart-2: oklch(0.76 0.09 calc(var(--ah, 55) + 75));
+  --chart-3: oklch(0.72 0.08 calc(var(--ah, 55) + 165));
+  --chart-4: oklch(0.74 0.1 calc(var(--ah, 55) - 50));
+  --chart-5: oklch(0.72 0.07 calc(var(--ah, 55) + 240));
+  --success: oklch(0.76 0.1 145);
+  --warning: oklch(0.8 0.1 75);
+  --info: oklch(0.76 0.08 230);
+}
+.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick-value tspan { fill: var(--muted-foreground); }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--border); }
+.recharts-cartesian-grid line { stroke: var(--border); stroke-opacity: 0.8; }
+.recharts-rectangle.recharts-tooltip-cursor { fill: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.recharts-curve.recharts-tooltip-cursor { stroke: var(--muted-foreground); stroke-dasharray: 4 4; }
+.recharts-active-dot circle { stroke: var(--card); stroke-width: 2; }
+.recharts-pie-sector path { stroke: var(--card); stroke-width: 2; }
+.recharts-bar-rectangle:hover, .recharts-pie-sector:hover { filter: brightness(1.1) saturate(1.15); }
+.recharts-default-tooltip {
+  background: var(--popover) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius);
+  color: var(--popover-foreground);
+  font-size: 0.8125rem;
+  box-shadow: 0 8px 24px -16px color-mix(in oklab, black 50%, transparent);
+}
+.recharts-tooltip-item, .recharts-tooltip-label { color: var(--popover-foreground) !important; }

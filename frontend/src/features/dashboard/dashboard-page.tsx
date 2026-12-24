@@ -157,7 +157,7 @@ export function DashboardPage() {
 
           {showDimensions ? <SectionCard title="Life dimensions" description="Your eight areas of life, assessed on their own scales." actions={<Button asChild size="sm" variant="ghost"><Link to="/dimensions">Explore <ArrowRight className="ml-1 size-3" /></Link></Button>}>
             {dimensions.length ? <div className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">{dimensions.map((item) => <div key={item.dimension_id} className="min-w-0 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-medium">{item.name}</span><span className="shrink-0 tabular-nums">{item.latest_score ?? "—"}{item.delta !== null ? <span className={`ml-1 ${item.delta >= 0 ? "text-emerald-600" : "text-amber-600"}`}>{item.delta > 0 ? "+" : ""}{item.delta}</span> : null}</span></div>
+              <div className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-medium">{item.name}</span><span className="shrink-0 tabular-nums">{item.latest_score ?? "—"}{item.delta !== null ? <span className={`ml-1 ${item.delta >= 0 ? "text-[var(--success)]" : "text-[var(--warning)]"}`}>{item.delta > 0 ? "+" : ""}{item.delta}</span> : null}</span></div>
               <Progress value={item.latest_score == null ? 0 : Math.max(0, Math.min(100, item.latest_score * 10))} className="h-1.5" />
             </div>)}</div> : <EmptyState title="No dimensions yet" description="Assess your life areas to create a baseline." />}
           </SectionCard> : null}

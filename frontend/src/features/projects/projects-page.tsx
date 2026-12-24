@@ -26,7 +26,7 @@ const STATUS_LABELS: Record<string, string> = {
   done: "Done",
 }
 
-const CHART_COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--muted-foreground))", "hsl(var(--chart-5))"]
+const CHART_COLORS = ["var(--primary)", "var(--chart-2)", "var(--chart-3)", "var(--muted-foreground)", "var(--chart-5)"]
 
 export function ProjectsPage() {
   const queryClient = useQueryClient()
@@ -178,7 +178,7 @@ export function ProjectsPage() {
                   <XAxis dataKey="name" angle={-25} textAnchor="end" interval={0} height={62} tick={{ fontSize: 11 }} />
                   <YAxis domain={[0, 100]} tickFormatter={(value) => `${value}%`} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(value) => [`${value}%`, "Tasks completed"]} />
-                  <Bar dataKey="progress" name="Progress" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="progress" name="Progress" fill="var(--primary)" radius={[5, 5, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

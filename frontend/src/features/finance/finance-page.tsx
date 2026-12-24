@@ -30,9 +30,9 @@ function TransactionRow({tx,onDelete}:{tx:FinanceTransaction;onDelete?:(id:strin
   const income = tx.transaction_type==="income" || tx.transaction_type==="refund"
   const transfer = tx.transaction_type==="transfer"
   return <div className="flex items-center gap-3 py-3">
-    <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">{transfer?<ArrowLeftRight className="size-4"/>:income?<ArrowDownLeft className="size-4 text-emerald-600"/>:<ArrowUpRight className="size-4 text-destructive"/>}</div>
+    <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">{transfer?<ArrowLeftRight className="size-4"/>:income?<ArrowDownLeft className="size-4 text-[var(--success)]"/>:<ArrowUpRight className="size-4 text-destructive"/>}</div>
     <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{tx.merchant||tx.description||tx.category}</p><p className="truncate text-xs text-muted-foreground">{tx.account_name}{tx.destination_account_name?` → ${tx.destination_account_name}`:""} · {new Date(tx.occurred_at).toLocaleDateString("en-ZA")}</p></div>
-    <div className="shrink-0 text-right"><p className={`text-sm font-semibold tabular-nums ${income?"text-emerald-600":""}`}>{income?"+":transfer?"":"−"}{money(tx.amount)}</p>{onDelete?<button className="text-xs text-muted-foreground underline" onClick={()=>onDelete(tx.id)}>Delete</button>:null}</div>
+    <div className="shrink-0 text-right"><p className={`text-sm font-semibold tabular-nums ${income?"text-[var(--success)]":""}`}>{income?"+":transfer?"":"−"}{money(tx.amount)}</p>{onDelete?<button className="text-xs text-muted-foreground underline" onClick={()=>onDelete(tx.id)}>Delete</button>:null}</div>
   </div>
 }
 
