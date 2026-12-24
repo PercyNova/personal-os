@@ -131,7 +131,7 @@ export function DimensionsPage() {
                 <RadarChart data={radarData} outerRadius="72%">
                   <PolarGrid className="stroke-border" />
                   <PolarAngleAxis dataKey="dimension" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                  <PolarRadiusAxis angle={90} domain={[0, 10]} ticks={[2, 4, 6, 8, 10]} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} />
+                  <PolarRadiusAxis angle={90} domain={[0, 10]} tickCount={6} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} />
                   <Radar name="Latest score" dataKey="score" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.24} strokeWidth={2} />
                   <Tooltip formatter={(value) => [String(value) + "/10", "Latest score"]} contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))" }} />
                 </RadarChart>
