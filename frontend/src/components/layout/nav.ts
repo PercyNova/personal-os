@@ -14,6 +14,7 @@ import {
   Sparkles,
   Target,
   Wallet,
+  PieChart,
   type LucideIcon,
 } from "lucide-react"
 
@@ -43,7 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Finance",
-    items: [{ title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" }],
+    items: [{ title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" },\n      { title: "Budgets", url: "/finance/budgets", icon: PieChart }],
   },
   {
     title: "Health",
