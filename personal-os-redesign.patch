@@ -1,666 +1,116 @@
 diff --git a/frontend/src/components/common.tsx b/frontend/src/components/common.tsx
-index 89afafb..195a81e 100644
+index 195a81e..7da0647 100644
 --- a/frontend/src/components/common.tsx
 +++ b/frontend/src/components/common.tsx
-@@ -75,7 +75,7 @@ export function StatCard({
-         <p className="text-muted-foreground text-[9px] font-semibold uppercase tracking-[0.12em] sm:text-[10px] sm:tracking-[0.16em]">
-           {label}
-         </p>
--        <p className="break-words text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p>
-+        <p className="break-words text-2xl font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
-         {progress !== undefined ? <Progress value={progress} className="h-1.5" /> : null}
-         {hint ? <p className="text-muted-foreground text-[11px] leading-snug sm:text-xs sm:leading-relaxed">{hint}</p> : null}
-       </CardContent>
-diff --git a/frontend/src/components/layout/app-shell.tsx b/frontend/src/components/layout/app-shell.tsx
-index 88ec3d1..76dfe39 100644
---- a/frontend/src/components/layout/app-shell.tsx
-+++ b/frontend/src/components/layout/app-shell.tsx
-@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom"
- import { useQuery } from "@tanstack/react-query"
+@@ -16,12 +16,12 @@ export function PageHeader({
+   actions?: ReactNode
+ }) {
+   return (
+-    <div className="flex flex-col gap-2.5 border-b border-border/70 pb-4 sm:gap-3 sm:pb-5 sm:flex-row sm:items-start sm:justify-between">
++    <div className="flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-start sm:justify-between">
+       <div className="space-y-1.5">
+-        <p className="text-primary text-[10px] font-semibold uppercase tracking-[0.2em]">Personal growth workspace</p>
++        
+         <h1 className="text-[1.65rem] font-semibold tracking-tight sm:text-[1.8rem]">{title}</h1>
+         {description ? (
+-          <p className="text-muted-foreground max-w-2xl text-xs leading-relaxed sm:text-sm">{description}</p>
++          <p className="hidden sm:block text-muted-foreground max-w-2xl text-xs leading-relaxed sm:text-sm">{description}</p>
+         ) : null}
+       </div>
+       {actions ? <div className="flex flex-wrap gap-2 sm:justify-end">{actions}</div> : null}
+@@ -43,7 +43,7 @@ export function SectionCard({
+   className?: string
+ }) {
+   return (
+-    <Card className={cn("overflow-hidden rounded-2xl border-border/80 bg-card/90", className)}>
++    <Card className={cn("overflow-hidden ", className)}>
+       <CardHeader className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-6">
+         <div className="flex items-start justify-between gap-3">
+           <div className="space-y-1">
+diff --git a/frontend/src/components/layout/header.tsx b/frontend/src/components/layout/header.tsx
+index cecace4..006b021 100644
+--- a/frontend/src/components/layout/header.tsx
++++ b/frontend/src/components/layout/header.tsx
+@@ -1,6 +1,5 @@
+ import { useLocation } from "react-router-dom"
  
- import { AppSidebar } from "@/components/layout/app-sidebar"
-+import { MobileNav } from "@/components/layout/mobile-nav"
- import { Header } from "@/components/layout/header"
- import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
- import api from "@/lib/api"
-@@ -25,9 +26,10 @@ export function AppShell() {
-       <AppSidebar />
-       <SidebarInset>
-         <Header />
--        <main className="min-w-0 flex-1 p-3 sm:p-4 md:p-6 lg:p-8">
--          <div className="mx-auto w-full max-w-6xl min-w-0 space-y-4 sm:space-y-6"><Outlet /></div>
-+        <main className="min-w-0 flex-1 p-3 pb-24 md:p-4 lg:p-5">
-+          <div className="mx-auto w-full max-w-6xl min-w-0 space-y-3 md:space-y-4"><Outlet /></div>
-         </main>
-+        <MobileNav hiddenPages={hiddenPages} />
-       </SidebarInset>
-     </SidebarProvider>
-   )
+-import { Separator } from "@/components/ui/separator"
+ import { SidebarTrigger } from "@/components/ui/sidebar"
+ import { ThemeToggle } from "@/components/theme-toggle"
+ import { titleForPath } from "@/components/layout/nav"
+@@ -8,10 +7,9 @@ import { titleForPath } from "@/components/layout/nav"
+ export function Header() {
+   const { pathname } = useLocation()
+   return (
+-    <header className="bg-background/80 sticky top-0 z-10 flex h-14 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
++    <header className="glass sticky top-0 z-10 flex h-14 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
+       <SidebarTrigger />
+-      <Separator orientation="vertical" className="h-5" />
+-      <span className="text-sm font-medium">{titleForPath(pathname)}</span>
++            <span className="sr-only">{titleForPath(pathname)}</span>
+       <div className="ml-auto flex items-center gap-1">
+         <ThemeToggle />
+       </div>
 diff --git a/frontend/src/components/layout/mobile-nav.tsx b/frontend/src/components/layout/mobile-nav.tsx
-new file mode 100644
-index 0000000..70e47df
---- /dev/null
+index 70e47df..6b50b59 100644
+--- a/frontend/src/components/layout/mobile-nav.tsx
 +++ b/frontend/src/components/layout/mobile-nav.tsx
-@@ -0,0 +1,24 @@
-+import { Menu } from "lucide-react"
-+import { NavLink } from "react-router-dom"
-+import { visibleNavGroups } from "@/components/layout/nav"
-+import { useSidebar } from "@/components/ui/sidebar"
-+
-+const PRIMARY = ["/", "/habits", "/journal", "/finance"]
-+const ITEM = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs"
-+
-+export function MobileNav({ hiddenPages }: { hiddenPages: string[] }) {
-+  const { toggleSidebar } = useSidebar()
-+  const items = visibleNavGroups(hiddenPages).flatMap((g) => g.items).filter((i) => PRIMARY.includes(i.url))
-+  return (
-+    <nav aria-label="Primary" className="bg-sidebar fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] md:hidden">
-+      {items.map(({ url, title, icon: Icon }) => (
-+        <NavLink key={url} to={url} end className={({ isActive }) => `${ITEM} ${isActive ? "text-primary font-semibold" : "text-muted-foreground"}`}>
-+          <Icon className="size-5" aria-hidden />{title}
-+        </NavLink>
-+      ))}
-+      <button type="button" onClick={toggleSidebar} className={`${ITEM} text-muted-foreground`}>
-+        <Menu className="size-5" aria-hidden />More
-+      </button>
-+    </nav>
-+  )
-+}
-diff --git a/frontend/src/components/ui/card.tsx b/frontend/src/components/ui/card.tsx
-index 1dc2523..afc9af1 100644
---- a/frontend/src/components/ui/card.tsx
-+++ b/frontend/src/components/ui/card.tsx
-@@ -7,7 +7,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
-     <div
-       data-slot="card"
-       className={cn(
--        "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
-+        "bg-card text-card-foreground flex min-w-0 flex-col gap-3 rounded-lg border py-4",
-         className
-       )}
-       {...props}
-@@ -20,7 +20,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-     <div
-       data-slot="card-header"
-       className={cn(
--        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-2 px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6",
-+        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-2 px-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-4",
-         className
-       )}
-       {...props}
-@@ -65,7 +65,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+@@ -10,7 +10,7 @@ export function MobileNav({ hiddenPages }: { hiddenPages: string[] }) {
+   const { toggleSidebar } = useSidebar()
+   const items = visibleNavGroups(hiddenPages).flatMap((g) => g.items).filter((i) => PRIMARY.includes(i.url))
    return (
-     <div
-       data-slot="card-content"
--      className={cn("px-6", className)}
-+      className={cn("px-4", className)}
-       {...props}
-     />
-   )
-@@ -75,7 +75,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-   return (
-     <div
-       data-slot="card-footer"
--      className={cn("flex items-center px-6 [.border-t]:pt-6", className)}
-+      className={cn("flex items-center px-4 [.border-t]:pt-4", className)}
-       {...props}
-     />
-   )
-diff --git a/frontend/src/features/auth/login-page.tsx b/frontend/src/features/auth/login-page.tsx
-index 95107cb..78e9eca 100644
---- a/frontend/src/features/auth/login-page.tsx
-+++ b/frontend/src/features/auth/login-page.tsx
-@@ -41,7 +41,7 @@ export function LoginPage() {
- 
-   return (
-     <div className="grid min-h-svh place-items-center px-4">
--      <div className="w-full max-w-sm space-y-6">
-+      <div className="w-full max-w-sm space-y-4">
-         <div className="space-y-2 text-center">
-           <p className="text-muted-foreground text-xs font-semibold uppercase tracking-[0.2em]">
-             Personal OS
-diff --git a/frontend/src/features/coach/coach-page.tsx b/frontend/src/features/coach/coach-page.tsx
-index b1c0bcf..c7b6c50 100644
---- a/frontend/src/features/coach/coach-page.tsx
-+++ b/frontend/src/features/coach/coach-page.tsx
-@@ -108,8 +108,8 @@ export function CoachPage() {
-         description="A strict, evidence-bound coach. It proposes; you decide. Nothing here changes your goals on its own."
-       />
- 
--      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
--        <div className="space-y-6">
-+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-+        <div className="space-y-4">
-           <SectionCard
-             title="Request a coaching pass"
-             description="The model only sees the records summarised on the right."
-@@ -361,7 +361,7 @@ export function CoachPage() {
-           </div>
-         </div>
- 
--        <div className="space-y-6">
-+        <div className="space-y-4">
-           <SectionCard
-             title="Authorised context"
-             description="Exactly what the coach may read."
-diff --git a/frontend/src/features/dashboard/dashboard-page.tsx b/frontend/src/features/dashboard/dashboard-page.tsx
-index 8ea4b73..e435ae5 100644
---- a/frontend/src/features/dashboard/dashboard-page.tsx
-+++ b/frontend/src/features/dashboard/dashboard-page.tsx
-@@ -105,7 +105,7 @@ export function DashboardPage() {
-   const needsOnboarding = profile.data && !profile.data.onboarding_completed_at
- 
-   return (
--    <div className="space-y-4 sm:space-y-6">
-+    <div className="space-y-4 sm:space-y-4">
-       <PageHeader
-         title="Your life, in progress."
-         description={`A clear view of what needs attention today and how your bigger priorities are moving. · ${new Date().toLocaleDateString("en-ZA", { weekday: "long", day: "numeric", month: "long" })}`}
-diff --git a/frontend/src/features/dimensions/dimensions-page.tsx b/frontend/src/features/dimensions/dimensions-page.tsx
-index fb521bd..1c9442e 100644
---- a/frontend/src/features/dimensions/dimensions-page.tsx
-+++ b/frontend/src/features/dimensions/dimensions-page.tsx
-@@ -98,7 +98,7 @@ export function DimensionsPage() {
-   }
- 
-   return (
--    <div className="space-y-4 sm:space-y-6">
-+    <div className="space-y-4 sm:space-y-4">
-       <PageHeader title="Life Dimensions" description="A living picture of the areas that make up your life. Notice patterns, choose where to invest attention, and track what changes."
-         actions={<Button asChild variant="outline" size="sm"><Link to="/reviews"><BookOpen className="mr-2 size-4" />Life review</Link></Button>} />
- 
-diff --git a/frontend/src/features/finance/finance-budgets-page.tsx b/frontend/src/features/finance/finance-budgets-page.tsx
-index cab5ac3..1d334e7 100644
---- a/frontend/src/features/finance/finance-budgets-page.tsx
-+++ b/frontend/src/features/finance/finance-budgets-page.tsx
-@@ -47,7 +47,7 @@ export function FinanceBudgetsPage() {
-     save.mutate()
-   }
-   const data = query.data
--  return <div className="space-y-4 sm:space-y-6">
-+  return <div className="space-y-4 sm:space-y-4">
-     <PageHeader title="Budgets" description="Set category limits, track actual spending and carry unused money forward."/>
-     <nav aria-label="Finance sections" className="flex w-full gap-1 overflow-x-auto rounded-xl border bg-card/70 p-1">
-       {[[ "/finance","Overview"],["/finance/transactions","Transactions"],["/finance/accounts","Accounts & debt"],["/finance/recurring","Recurring"],["/finance/budgets","Budgets"]].map(([to,label])=><Button key={to} asChild size="sm" className="shrink-0" variant={to==="/finance/budgets"?"secondary":"ghost"}><Link to={to}>{label}</Link></Button>)}
-diff --git a/frontend/src/features/finance/finance-page.tsx b/frontend/src/features/finance/finance-page.tsx
-index f1b1ab7..24b457d 100644
---- a/frontend/src/features/finance/finance-page.tsx
-+++ b/frontend/src/features/finance/finance-page.tsx
-@@ -24,7 +24,7 @@ function FinanceNav() {
-   </nav>
- }
- function Layout({title,description,children}:{title:string;description:string;children:ReactNode}) {
--  return <div className="space-y-4 sm:space-y-6"><PageHeader title={title} description={description}/><FinanceNav/>{children}</div>
-+  return <div className="space-y-4 sm:space-y-4"><PageHeader title={title} description={description}/><FinanceNav/>{children}</div>
- }
- function TransactionRow({tx,onDelete}:{tx:FinanceTransaction;onDelete?:(id:string)=>void}) {
-   const income = tx.transaction_type==="income" || tx.transaction_type==="refund"
-diff --git a/frontend/src/features/finance/recurring-payments-page.tsx b/frontend/src/features/finance/recurring-payments-page.tsx
-index 44dfbc0..8a33449 100644
---- a/frontend/src/features/finance/recurring-payments-page.tsx
-+++ b/frontend/src/features/finance/recurring-payments-page.tsx
-@@ -51,7 +51,7 @@ export function FinanceRecurringPage() {
-   }
-   const rows = payments.data?.data ?? []
-   const accountRows = accounts.data?.data ?? []
--  return <div className="space-y-4 sm:space-y-6">
-+  return <div className="space-y-4 sm:space-y-4">
-     <PageHeader title="Recurring payments" description="Subscriptions, monthly instalments and other payments that repeat."/>
-     <nav aria-label="Finance sections" className="flex w-full gap-1 overflow-x-auto rounded-xl border bg-card/70 p-1">
-       {[["/finance","Overview"],["/finance/transactions","Transactions"],["/finance/accounts","Accounts & debt"],["/finance/recurring","Recurring"],["/finance/budgets","Budgets"]].map(([to,label])=><Button key={to} asChild size="sm" className="shrink-0" variant={to==="/finance/recurring"?"secondary":"ghost"}><Link to={to}>{label}</Link></Button>)}
-diff --git a/frontend/src/features/goals/goals-page.tsx b/frontend/src/features/goals/goals-page.tsx
-index c0c62a5..be1ec33 100644
---- a/frontend/src/features/goals/goals-page.tsx
-+++ b/frontend/src/features/goals/goals-page.tsx
-@@ -172,7 +172,7 @@ export function GoalsPage() {
-   }
- 
-   return (
--    <div className="space-y-4 sm:space-y-6">
-+    <div className="space-y-4 sm:space-y-4">
-       <PageHeader title="Goals" description="A clear view of what matters, how far you have come, and what needs attention." />
-       <div className="flex flex-wrap items-center justify-between gap-2">
-         <p className="text-muted-foreground text-sm">Keep your active priorities visible. Deadlines are optional.</p>
-diff --git a/frontend/src/features/habits/habits-page.tsx b/frontend/src/features/habits/habits-page.tsx
-index fc6a4b7..789e56d 100644
---- a/frontend/src/features/habits/habits-page.tsx
-+++ b/frontend/src/features/habits/habits-page.tsx
-@@ -137,7 +137,7 @@ export function HabitsPage() {
-   const todayProgress = todayCount ? Math.round((doneToday / todayCount) * 100) : 0
- 
-   return (
--    <div className="space-y-4 sm:space-y-6">
-+    <div className="space-y-4 sm:space-y-4">
-       <PageHeader title="Habits" description="Small actions, repeated consistently. A skipped day is information, not failure." />
- 
-       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-muted-foreground">Filter habits and metrics by life dimension</p><Select value={selectedDimension} onValueChange={setSelectedDimension}><SelectTrigger className="w-full sm:w-64"><SelectValue placeholder="All dimensions" /></SelectTrigger><SelectContent><SelectItem value="all">All dimensions</SelectItem>{dimensions.data?.map((dimension) => <SelectItem key={dimension.id} value={dimension.id}>{dimension.name}</SelectItem>)}</SelectContent></Select></div>
-diff --git a/frontend/src/features/identity/identity-page.tsx b/frontend/src/features/identity/identity-page.tsx
-index 7304dee..4293e58 100644
---- a/frontend/src/features/identity/identity-page.tsx
-+++ b/frontend/src/features/identity/identity-page.tsx
-@@ -200,7 +200,7 @@ export function IdentityPage() {
-         </form>
-       </SectionCard>
- 
--      <div className="grid gap-6 lg:grid-cols-2">
-+      <div className="grid gap-4 lg:grid-cols-2">
-         <SectionCard
-           title="Attributes"
-           description="Strengths, weaknesses, skills, boundaries and limiting behaviours."
-diff --git a/frontend/src/features/onboarding/onboarding-page.tsx b/frontend/src/features/onboarding/onboarding-page.tsx
-index dbde115..349171b 100644
---- a/frontend/src/features/onboarding/onboarding-page.tsx
-+++ b/frontend/src/features/onboarding/onboarding-page.tsx
-@@ -164,21 +164,21 @@ export function OnboardingPage() {
- 
-   if (profile.isLoading) {
-     return (
--      <div className="mx-auto max-w-2xl p-6">
-+      <div className="mx-auto max-w-2xl p-4">
-         <Loading rows={3} />
-       </div>
-     )
-   }
-   if (profile.error) {
-     return (
--      <div className="mx-auto max-w-2xl p-6">
-+      <div className="mx-auto max-w-2xl p-4">
-         <ErrorState message={errorMessage(profile.error)} />
-       </div>
-     )
-   }
- 
-   return (
--    <div className="mx-auto max-w-2xl space-y-6 p-4 py-10 md:p-8">
-+    <div className="mx-auto max-w-2xl space-y-4 p-4 py-10 md:p-4">
-       <div className="space-y-2">
-         <p className="text-muted-foreground text-xs font-semibold uppercase tracking-[0.2em]">
-           Personal OS setup
-diff --git a/frontend/src/features/projects/projects-page.tsx b/frontend/src/features/projects/projects-page.tsx
-index 2810813..7a95d42 100644
---- a/frontend/src/features/projects/projects-page.tsx
-+++ b/frontend/src/features/projects/projects-page.tsx
-@@ -157,7 +157,7 @@ export function ProjectsPage() {
-   }))
- 
-   return (
--    <div className="space-y-4 sm:space-y-6">
-+    <div className="space-y-4 sm:space-y-4">
-       <PageHeader title="Projects" description="Turn bigger ambitions into manageable work. Track delivery, deadlines and the goals each project supports." />
- 
-       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5 sm:gap-3">
-diff --git a/frontend/src/features/settings/palette-picker.tsx b/frontend/src/features/settings/palette-picker.tsx
-new file mode 100644
-index 0000000..5f7ff11
---- /dev/null
-+++ b/frontend/src/features/settings/palette-picker.tsx
-@@ -0,0 +1,37 @@
-+import { useState } from "react"
-+import { applyPalette, getPalette, PALETTES, type Palette } from "@/lib/palette"
-+
-+const HUES: Record<Palette, [number, number]> = {
-+  linen: [80, 55],
-+  forest: [140, 150],
-+  clay: [55, 40],
-+  stone: [240, 230],
-+  hearth: [45, 62],
-+  moss: [165, 125],
-+}
-+
-+export function PalettePicker() {
-+  const [selected, setSelected] = useState(getPalette)
-+  return (
-+    <fieldset>
-+      <legend className="mb-2 text-sm font-medium">Colour theme (saved on this device)</legend>
-+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-+        {PALETTES.map(({ id, name }) => {
-+          const [h, ah] = HUES[id]
-+          return (
-+            <label key={id} className="bg-card has-checked:border-primary has-checked:ring-primary has-focus-visible:outline-ring cursor-pointer rounded-lg border p-2 has-checked:ring-1 has-focus-visible:outline-2">
-+              <input type="radio" name="palette" className="sr-only" checked={selected === id}
-+                onChange={() => { applyPalette(id); setSelected(id) }} />
-+              <span aria-hidden className="mb-1.5 flex h-8 overflow-hidden rounded-md border">
-+                <span className="flex-[3]" style={{ background: `oklch(0.94 0.02 ${h})` }} />
-+                <span className="flex-1" style={{ background: `oklch(0.55 0.09 ${ah})` }} />
-+                <span className="flex-1" style={{ background: `oklch(0.27 0.025 ${h})` }} />
-+              </span>
-+              <span className="text-sm">{name}</span>
-+            </label>
-+          )
-+        })}
-+      </div>
-+    </fieldset>
-+  )
-+}
-diff --git a/frontend/src/features/settings/settings-page.tsx b/frontend/src/features/settings/settings-page.tsx
-index e1af2da..2f515f1 100644
---- a/frontend/src/features/settings/settings-page.tsx
-+++ b/frontend/src/features/settings/settings-page.tsx
-@@ -1,3 +1,4 @@
-+import { PalettePicker } from "@/features/settings/palette-picker"
- import { useEffect, useState, type FormEvent } from "react"
- import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
- import { Download } from "lucide-react"
-@@ -142,8 +143,9 @@ export function SettingsPage() {
-               <Checkbox checked={allowJournalAi} onCheckedChange={(value) => setAllowJournalAi(Boolean(value))} />
-               <span>Allow journal entries that you explicitly marked to be shared as coaching context. Off by default.</span>
-             </label>
-+            <PalettePicker />
-             <div className="w-40 space-y-1.5">
--              <Label>Theme preference</Label>
-+              <Label>Light or dark</Label>
-               <Select value={theme} onValueChange={setTheme}>
-                 <SelectTrigger><SelectValue /></SelectTrigger>
-                 <SelectContent>
+-    <nav aria-label="Primary" className="bg-sidebar fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] md:hidden">
++    <nav aria-label="Primary" className="glass fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] md:hidden">
+       {items.map(({ url, title, icon: Icon }) => (
+         <NavLink key={url} to={url} end className={({ isActive }) => `${ITEM} ${isActive ? "text-primary font-semibold" : "text-muted-foreground"}`}>
+           <Icon className="size-5" aria-hidden />{title}
 diff --git a/frontend/src/index.css b/frontend/src/index.css
-index 7e469b6..e7a49be 100644
+index e7a49be..8dd8890 100644
 --- a/frontend/src/index.css
 +++ b/frontend/src/index.css
-@@ -42,74 +42,85 @@
- }
- 
- :root {
--  --radius: 0.85rem;
--  --background: oklch(0.975 0.012 86);
--  --foreground: oklch(0.25 0.025 150);
--  --card: oklch(0.995 0.006 86);
--  --card-foreground: oklch(0.25 0.025 150);
--  --popover: oklch(0.995 0.006 86);
--  --popover-foreground: oklch(0.25 0.025 150);
--  --primary: oklch(0.43 0.075 151);
--  --primary-foreground: oklch(0.985 0.006 90);
--  --secondary: oklch(0.94 0.025 105);
--  --secondary-foreground: oklch(0.32 0.035 145);
--  --muted: oklch(0.95 0.014 88);
--  --muted-foreground: oklch(0.52 0.025 145);
--  --accent: oklch(0.93 0.035 145);
--  --accent-foreground: oklch(0.3 0.055 150);
--  --destructive: oklch(0.55 0.17 28);
--  --border: oklch(0.89 0.018 90);
--  --input: oklch(0.89 0.018 90);
--  --ring: oklch(0.56 0.07 150);
--  --chart-1: oklch(0.53 0.09 150);
--  --chart-2: oklch(0.68 0.09 80);
--  --chart-3: oklch(0.63 0.075 285);
--  --chart-4: oklch(0.67 0.1 35);
--  --chart-5: oklch(0.65 0.08 205);
--  --sidebar: oklch(0.955 0.018 100);
--  --sidebar-foreground: oklch(0.29 0.03 150);
--  --sidebar-primary: oklch(0.43 0.075 151);
--  --sidebar-primary-foreground: oklch(0.985 0.006 90);
--  --sidebar-accent: oklch(0.91 0.035 145);
--  --sidebar-accent-foreground: oklch(0.28 0.055 150);
--  --sidebar-border: oklch(0.89 0.018 90);
--  --sidebar-ring: oklch(0.56 0.07 150);
-+  --radius: 0.625rem;
-+  --h: 80;
-+  --nc: 0.014;
-+  --ah: 55;
-+  --ac: 0.08;
-+  --background: oklch(0.955 calc(var(--nc) * 1) var(--h));
-+  --foreground: oklch(0.27 calc(var(--nc) * 1.3) var(--h));
-+  --card: oklch(0.982 calc(var(--nc) * 1) var(--h));
-+  --popover: oklch(0.982 calc(var(--nc) * 1) var(--h));
-+  --primary: oklch(0.47 calc(var(--ac) * 1) var(--ah));
-+  --secondary: oklch(0.92 calc(var(--nc) * 1.3) var(--h));
-+  --muted: oklch(0.92 calc(var(--nc) * 1.3) var(--h));
-+  --accent: oklch(0.91 calc(var(--ac) * 0.35) var(--ah));
-+  --sidebar: oklch(0.935 calc(var(--nc) * 1.2) var(--h));
-+  --border: oklch(0.875 calc(var(--nc) * 1.4) var(--h));
-+  --input: oklch(0.8 calc(var(--nc) * 1.4) var(--h));
-+  --ring: oklch(0.47 calc(var(--ac) * 1) var(--ah));
-+  --destructive: oklch(.52 .17 28);
-+  --muted-foreground: oklch(0.48 calc(var(--nc) * 1.5) var(--h));
-+  --primary-foreground: oklch(0.98 calc(var(--nc) * 0.5) var(--h));
-+  --card-foreground: oklch(0.27 calc(var(--nc) * 1.3) var(--h));
-+  --popover-foreground: oklch(0.27 calc(var(--nc) * 1.3) var(--h));
-+  --secondary-foreground: oklch(0.27 calc(var(--nc) * 1.3) var(--h));
-+  --accent-foreground: oklch(0.27 calc(var(--nc) * 1.3) var(--h));
-+  --sidebar-foreground: oklch(0.27 calc(var(--nc) * 1.3) var(--h));
-+  --sidebar-primary: oklch(0.47 calc(var(--ac) * 1) var(--ah));
-+  --sidebar-primary-foreground: oklch(0.98 calc(var(--nc) * 0.5) var(--h));
-+  --sidebar-accent: oklch(0.91 calc(var(--ac) * 0.35) var(--ah));
-+  --sidebar-accent-foreground: oklch(0.27 calc(var(--nc) * 1.3) var(--h));
-+  --sidebar-border: oklch(0.875 calc(var(--nc) * 1.4) var(--h));
-+  --sidebar-ring: oklch(0.47 calc(var(--ac) * 1) var(--ah));
-+  --chart-1: oklch(0.47 calc(var(--ac) * 1) var(--ah));
-+  --chart-2: oklch(0.57 .08 75);
-+  --chart-3: oklch(0.57 .08 300);
-+  --chart-4: oklch(0.57 .08 38);
-+  --chart-5: oklch(0.57 .08 210);
- }
- 
- .dark {
--  --background: oklch(0.19 0.018 150);
--  --foreground: oklch(0.93 0.012 90);
--  --card: oklch(0.225 0.02 150);
--  --card-foreground: oklch(0.93 0.012 90);
--  --popover: oklch(0.235 0.02 150);
--  --popover-foreground: oklch(0.93 0.012 90);
--  --primary: oklch(0.72 0.09 145);
--  --primary-foreground: oklch(0.2 0.02 150);
--  --secondary: oklch(0.28 0.025 145);
--  --secondary-foreground: oklch(0.91 0.012 90);
--  --muted: oklch(0.27 0.02 150);
--  --muted-foreground: oklch(0.7 0.02 100);
--  --accent: oklch(0.3 0.035 145);
--  --accent-foreground: oklch(0.93 0.012 90);
--  --destructive: oklch(0.65 0.16 27);
--  --border: oklch(1 0 0 / 10%);
--  --input: oklch(1 0 0 / 14%);
--  --ring: oklch(0.68 0.08 145);
--  --chart-1: oklch(0.72 0.09 145);
--  --chart-2: oklch(0.78 0.1 82);
--  --chart-3: oklch(0.73 0.09 285);
--  --chart-4: oklch(0.74 0.1 35);
--  --chart-5: oklch(0.72 0.08 205);
--  --sidebar: oklch(0.205 0.02 150);
--  --sidebar-foreground: oklch(0.91 0.012 90);
--  --sidebar-primary: oklch(0.72 0.09 145);
--  --sidebar-primary-foreground: oklch(0.2 0.02 150);
--  --sidebar-accent: oklch(0.29 0.03 145);
--  --sidebar-accent-foreground: oklch(0.93 0.012 90);
--  --sidebar-border: oklch(1 0 0 / 9%);
--  --sidebar-ring: oklch(0.68 0.08 145);
-+  --background: oklch(0.19 calc(var(--nc) * 1) var(--h));
-+  --foreground: oklch(0.93 calc(var(--nc) * 1.3) var(--h));
-+  --card: oklch(0.23 calc(var(--nc) * 1) var(--h));
-+  --popover: oklch(0.23 calc(var(--nc) * 1) var(--h));
-+  --primary: oklch(0.76 calc(var(--ac) * 1) var(--ah));
-+  --secondary: oklch(0.28 calc(var(--nc) * 1.3) var(--h));
-+  --muted: oklch(0.28 calc(var(--nc) * 1.3) var(--h));
-+  --accent: oklch(0.31 calc(var(--ac) * 0.35) var(--ah));
-+  --sidebar: oklch(0.165 calc(var(--nc) * 1.2) var(--h));
-+  --border: oklch(0.34 calc(var(--nc) * 1.4) var(--h));
-+  --input: oklch(0.42 calc(var(--nc) * 1.4) var(--h));
-+  --ring: oklch(0.76 calc(var(--ac) * 1) var(--ah));
-+  --destructive: oklch(.7 .15 28);
-+  --muted-foreground: oklch(0.73 calc(var(--nc) * 1.5) var(--h));
-+  --primary-foreground: oklch(0.19 calc(var(--nc) * 0.5) var(--h));
-+  --card-foreground: oklch(0.93 calc(var(--nc) * 1.3) var(--h));
-+  --popover-foreground: oklch(0.93 calc(var(--nc) * 1.3) var(--h));
-+  --secondary-foreground: oklch(0.93 calc(var(--nc) * 1.3) var(--h));
-+  --accent-foreground: oklch(0.93 calc(var(--nc) * 1.3) var(--h));
-+  --sidebar-foreground: oklch(0.93 calc(var(--nc) * 1.3) var(--h));
-+  --sidebar-primary: oklch(0.76 calc(var(--ac) * 1) var(--ah));
-+  --sidebar-primary-foreground: oklch(0.19 calc(var(--nc) * 0.5) var(--h));
-+  --sidebar-accent: oklch(0.31 calc(var(--ac) * 0.35) var(--ah));
-+  --sidebar-accent-foreground: oklch(0.93 calc(var(--nc) * 1.3) var(--h));
-+  --sidebar-border: oklch(0.34 calc(var(--nc) * 1.4) var(--h));
-+  --sidebar-ring: oklch(0.76 calc(var(--ac) * 1) var(--ah));
-+  --chart-1: oklch(0.76 calc(var(--ac) * 1) var(--ah));
-+  --chart-2: oklch(0.74 .08 75);
-+  --chart-3: oklch(0.74 .08 300);
-+  --chart-4: oklch(0.74 .08 38);
-+  --chart-5: oklch(0.74 .08 210);
- }
- 
-+:root[data-palette="linen"] { --h: 80; --nc: 0.014; --ah: 55; --ac: 0.08; }
-+:root[data-palette="forest"] { --h: 140; --nc: 0.018; --ah: 150; --ac: 0.075; }
-+:root[data-palette="clay"] { --h: 55; --nc: 0.02; --ah: 40; --ac: 0.11; }
-+:root[data-palette="stone"] { --h: 240; --nc: 0.008; --ah: 230; --ac: 0.055; }
-+:root[data-palette="hearth"] { --h: 45; --nc: 0.022; --ah: 62; --ac: 0.11; }
-+:root[data-palette="moss"] { --h: 165; --nc: 0.02; --ah: 125; --ac: 0.085; }
-+
- @layer base {
-   * {
-     @apply border-border outline-ring/50;
-@@ -117,8 +128,7 @@
+@@ -128,7 +128,6 @@
    body {
      @apply bg-background text-foreground antialiased;
      font-feature-settings: "cv11", "ss01";
--    background-image: radial-gradient(ellipse at 12% 0%, oklch(0.93 0.035 105 / 0.42), transparent 34rem);
--    background-attachment: fixed;
-+    background-image: repeating-linear-gradient(0deg, color-mix(in oklab, var(--foreground) 2%, transparent) 0 1px, transparent 1px 4px);
+-    background-image: repeating-linear-gradient(0deg, color-mix(in oklab, var(--foreground) 2%, transparent) 0 1px, transparent 1px 4px);
    }
    button,
    [role="button"] {
-@@ -130,57 +140,38 @@
-     letter-spacing: -0.025em;
-   }
-   ::selection {
--    background: oklch(0.82 0.07 145);
--    color: oklch(0.22 0.035 150);
-+    background: var(--accent);
-+    color: var(--accent-foreground);
-+  }
-+  :focus-visible {
-+    outline: 2px solid var(--ring);
-+    outline-offset: 2px;
-+  }
-+  h1,
-+  h2 {
-+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-   }
+@@ -175,3 +174,37 @@
+ @media (prefers-reduced-motion: reduce) {
+   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
  }
- 
- @layer components {
--  [data-slot="card"] {
--    border-color: var(--border);
--    box-shadow: 0 2px 12px -8px oklch(0.3 0.04 145 / 0.22);
--    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
--  }
--  [data-slot="card"]:hover {
--    border-color: oklch(0.82 0.035 145);
--    box-shadow: 0 8px 24px -16px oklch(0.3 0.04 145 / 0.3);
--  }
--  .dark [data-slot="card"]:hover {
--    border-color: oklch(0.42 0.04 145);
--  }
--  [data-slot="progress"] {
--    background: var(--secondary);
--  }
--  [data-slot="progress-indicator"] {
--    background: var(--primary);
--  }
--  .dashboard-stats > [data-slot="card"]:nth-child(1) {
--    background: oklch(0.96 0.025 145 / 0.72);
--    border-color: oklch(0.88 0.04 145);
--  }
--  .dashboard-stats > [data-slot="card"]:nth-child(2) {
--    background: oklch(0.96 0.025 88 / 0.78);
--    border-color: oklch(0.89 0.04 88);
--  }
--  .dashboard-stats > [data-slot="card"]:nth-child(3) {
--    background: oklch(0.96 0.025 35 / 0.65);
--    border-color: oklch(0.89 0.04 45);
--  }
--  .dashboard-stats > [data-slot="card"]:nth-child(4) {
--    background: oklch(0.96 0.025 285 / 0.62);
--    border-color: oklch(0.89 0.035 285);
--  }
--  .dark .dashboard-stats > [data-slot="card"] {
--    background: var(--card);
--    border-color: var(--border);
--  }
--  .dimension-progress-0 [data-slot="progress-indicator"] { background: oklch(0.53 0.09 150); }
--  .dimension-progress-1 [data-slot="progress-indicator"] { background: oklch(0.67 0.09 80); }
--  .dimension-progress-2 [data-slot="progress-indicator"] { background: oklch(0.63 0.075 285); }
--  .dimension-progress-3 [data-slot="progress-indicator"] { background: oklch(0.67 0.1 35); }
--  .dimension-progress-4 [data-slot="progress-indicator"] { background: oklch(0.65 0.08 205); }
--  .dimension-progress-5 [data-slot="progress-indicator"] { background: oklch(0.62 0.075 165); }
--  .dimension-progress-6 [data-slot="progress-indicator"] { background: oklch(0.68 0.08 55); }
--  .dimension-progress-7 [data-slot="progress-indicator"] { background: oklch(0.64 0.07 250); }
-+  [data-slot="progress"] { background: var(--secondary); }
-+  [data-slot="progress-indicator"] { background: var(--primary); }
-+  .dimension-progress-0 [data-slot="progress-indicator"] { background: var(--chart-1); }
-+  .dimension-progress-1 [data-slot="progress-indicator"] { background: var(--chart-2); }
-+  .dimension-progress-2 [data-slot="progress-indicator"] { background: var(--chart-3); }
-+  .dimension-progress-3 [data-slot="progress-indicator"] { background: var(--chart-4); }
-+  .dimension-progress-4 [data-slot="progress-indicator"] { background: var(--chart-5); }
-+  .dimension-progress-5 [data-slot="progress-indicator"] { background: var(--chart-1); }
-+  .dimension-progress-6 [data-slot="progress-indicator"] { background: var(--chart-2); }
-+  .dimension-progress-7 [data-slot="progress-indicator"] { background: var(--chart-3); }
++
++/* Wallpaper per theme */
++body::before {
++  content: "";
++  position: fixed;
++  inset: 0;
++  z-index: -1;
++  pointer-events: none;
++  background-image: var(--wallpaper);
 +}
++:root[data-palette="linen"] { --wallpaper: repeating-linear-gradient(90deg, color-mix(in oklab, var(--foreground) 5%, transparent) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, color-mix(in oklab, var(--foreground) 5%, transparent) 0 1px, transparent 1px 5px), radial-gradient(90% 60% at 100% 0%, color-mix(in oklab, var(--chart-2) 24%, transparent), transparent); }
++:root[data-palette="forest"] { --wallpaper: repeating-linear-gradient(94deg, transparent 0 70px, color-mix(in oklab, var(--primary) 10%, transparent) 70px 96px, transparent 96px 170px), repeating-linear-gradient(87deg, transparent 0 120px, color-mix(in oklab, var(--primary) 8%, transparent) 120px 134px, transparent 134px 260px), linear-gradient(transparent 30%, color-mix(in oklab, var(--primary) 22%, transparent)); }
++:root[data-palette="clay"] { --wallpaper: radial-gradient(circle at 85% 105%, transparent 0 18rem, color-mix(in oklab, var(--primary) 20%, transparent) 18rem 24rem, transparent 24rem 27rem, color-mix(in oklab, var(--primary) 14%, transparent) 27rem 33rem, transparent 33rem), radial-gradient(circle at 8% 8%, color-mix(in oklab, var(--chart-2) 24%, transparent) 0 9rem, transparent 9rem); }
++:root[data-palette="stone"] { --wallpaper: radial-gradient(120% 22% at 20% 68%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 70%), radial-gradient(130% 26% at 85% 88%, color-mix(in oklab, var(--primary) 30%, transparent), transparent 70%), radial-gradient(90% 18% at 70% 30%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%); }
++:root[data-palette="hearth"] { --wallpaper: radial-gradient(75% 55% at 50% 108%, color-mix(in oklab, var(--primary) 45%, transparent), transparent 70%), radial-gradient(40% 30% at 30% 100%, color-mix(in oklab, var(--chart-4) 35%, transparent), transparent), radial-gradient(60% 40% at 90% 0%, color-mix(in oklab, var(--chart-2) 14%, transparent), transparent); }
++:root[data-palette="moss"] { --wallpaper: radial-gradient(circle at 82% 14%, color-mix(in oklab, var(--chart-2) 55%, transparent) 0 3.5rem, color-mix(in oklab, var(--chart-2) 12%, transparent) 3.6rem, transparent 12rem), radial-gradient(90% 40% at 0% 100%, color-mix(in oklab, var(--primary) 32%, transparent), transparent 70%), radial-gradient(70% 30% at 100% 100%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 70%); }
 +
-+@media (pointer: coarse) {
-+  [data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="tabs-trigger"] { min-height: 2.75rem; }
-+  [data-slot="button"] { min-width: 2.75rem; }
-+  input, select, textarea { font-size: 16px; }
++/* Frosted glass: mostly opaque so text stays readable */
++[data-slot="sidebar-inset"] { background: transparent; }
++:is([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="sidebar-inner"], [data-sidebar="sidebar"], .glass) {
++  background-color: color-mix(in oklab, var(--card) 76%, transparent);
++  background-image: linear-gradient(160deg, color-mix(in oklab, white 14%, transparent), transparent 40%);
++  backdrop-filter: blur(18px) saturate(1.5);
++  border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
++  box-shadow: inset 0 1px 0 color-mix(in oklab, white 30%, transparent), 0 8px 24px -18px color-mix(in oklab, black 45%, transparent);
 +}
- 
-+@media (prefers-reduced-motion: reduce) {
-+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
- }
-diff --git a/frontend/src/lib/palette.test.ts b/frontend/src/lib/palette.test.ts
-new file mode 100644
-index 0000000..9c20070
---- /dev/null
-+++ b/frontend/src/lib/palette.test.ts
-@@ -0,0 +1,14 @@
-+import { describe, expect, it } from "vitest"
-+import { applyPalette, getPalette } from "./palette"
-+
-+describe("palette", () => {
-+  it("persists the selection", () => {
-+    applyPalette("moss")
-+    expect(getPalette()).toBe("moss")
-+    expect(document.documentElement.dataset.palette).toBe("moss")
-+  })
-+  it("falls back on unknown values", () => {
-+    localStorage.setItem("personal-os-palette", "neon")
-+    expect(getPalette()).toBe("linen")
-+  })
-+})
-diff --git a/frontend/src/lib/palette.ts b/frontend/src/lib/palette.ts
-new file mode 100644
-index 0000000..6639a06
---- /dev/null
-+++ b/frontend/src/lib/palette.ts
-@@ -0,0 +1,22 @@
-+export const PALETTES = [
-+  { id: "linen", name: "Warm Linen" },
-+  { id: "forest", name: "Forest Stillness" },
-+  { id: "clay", name: "Clay & Terracotta" },
-+  { id: "stone", name: "Stone & Mist" },
-+  { id: "hearth", name: "Evening Hearth" },
-+  { id: "moss", name: "Midnight Moss" },
-+] as const
-+
-+export type Palette = (typeof PALETTES)[number]["id"]
-+
-+const KEY = "personal-os-palette"
-+
-+export function getPalette(): Palette {
-+  const saved = localStorage.getItem(KEY)
-+  return PALETTES.find((p) => p.id === saved)?.id ?? "linen"
++.dark :is([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="sidebar-inner"], [data-sidebar="sidebar"], .glass) {
++  background-image: linear-gradient(160deg, color-mix(in oklab, white 6%, transparent), transparent 40%);
++  box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
 +}
-+
-+export function applyPalette(palette: Palette = getPalette()) {
-+  document.documentElement.dataset.palette = palette
-+  localStorage.setItem(KEY, palette)
++@media (prefers-reduced-transparency: reduce) {
++  :is([data-slot], [data-sidebar], .glass) { backdrop-filter: none; }
++  :is([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-sidebar="sidebar"], .glass) { background-color: var(--card); }
 +}
-diff --git a/frontend/src/main.tsx b/frontend/src/main.tsx
-index a8ce9ab..ee4b61b 100644
---- a/frontend/src/main.tsx
-+++ b/frontend/src/main.tsx
-@@ -8,6 +8,9 @@ import App from "@/App"
- import { ThemeProvider } from "@/components/theme-provider"
- import { AuthProvider } from "@/features/auth/auth-context"
- import "@/index.css"
-+import { applyPalette } from "@/lib/palette"
-+
-+applyPalette()
- 
- const queryClient = new QueryClient({
-   defaultOptions: {
