@@ -23,7 +23,7 @@ export function FinanceRecurringPage() {
   const [accountId,setAccountId] = useState("")
   const [merchant,setMerchant] = useState("")
   const [startDate,setStartDate] = useState(new Date().toISOString().slice(0,10))
-  const [term,setTerm] = useState("none")
+  const [term,setTerm] = useState("")
   const accounts = useQuery({queryKey:["finance-accounts"],queryFn:async()=>(await api.get<Page<FinanceAccount>>("/finance/accounts")).data})
   const payments = useQuery({queryKey:["finance-recurring"],queryFn:async()=>(await api.get<Page<FinanceRecurringPayment>>("/finance/recurring")).data})
   const summary = useQuery({queryKey:["finance-recurring-summary"],queryFn:async()=>(await api.get<FinanceRecurringSummary>("/finance/recurring/summary")).data})
@@ -35,8 +35,8 @@ export function FinanceRecurringPage() {
     qc.invalidateQueries({queryKey:["finance-accounts"]})
   }
   const create = useMutation({
-    mutationFn:async()=>api.post("/finance/recurring",{name:name.trim(),amount:Number(amount).toFixed(2),category:category.toLowerCase(),account_id:accountId,merchant:merchant.trim()||null,start_date:startDate,term_months:term==="none"?null:Number(term)}),
-    onSuccess:()=>{toast.success("Recurring payment added");setName("");setAmount("");setMerchant("");setTerm("none");refresh()},
+    mutationFn:async()=>api.post("/finance/recurring",{name:name.trim(),amount:Number(amount).toFixed(2),category:category.toLowerCase(),account_id:accountId,merchant:merchant.trim()||null,start_date:startDate,term_months:term.trim()===""?null:Number(term)}),
+    onSuccess:()=>{toast.success("Recurring payment added");setName("");setAmount("");setMerchant("");setTerm("");refresh()},
     onError:e=>toast.error(errorMessage(e)),
   })
   const update = useMutation({
@@ -71,7 +71,7 @@ export function FinanceRecurringPage() {
           <div className="space-y-1.5"><Label>Payment account</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue placeholder="Choose account"/></SelectTrigger><SelectContent>{accountRows.map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></div>
           <div className="space-y-1.5"><Label>Provider / merchant</Label><Input value={merchant} onChange={e=>setMerchant(e.target.value)} placeholder="Optional"/></div>
           <div className="space-y-1.5"><Label>First payment date</Label><Input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} required/></div>
-          <div className="space-y-1.5"><Label>Duration</Label><Select value={term} onValueChange={setTerm}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">No end date</SelectItem>{[3,6,9,12,18,24,36,48,60].map(n=><SelectItem key={n} value={String(n)}>{n} months</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1.5"><Label>Duration in months</Label><Input type="number" min="1" max="600" step="1" value={term} onChange={e=>setTerm(e.target.value)} placeholder="Leave blank for no end date"/><p className="text-xs text-muted-foreground">Enter any number of monthly payments, or leave blank for an ongoing payment.</p></div>
           <Button type="submit" className="w-full" disabled={create.isPending}><Plus className="mr-2 size-4"/>Add schedule</Button>
         </form>}
       </SectionCard>
