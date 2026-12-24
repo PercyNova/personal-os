@@ -413,3 +413,20 @@ export interface HealthOverview {
     duration_minutes: number | null
   } | null
 }
+
+
+export interface FinanceAccount {
+  id: string; name: string; account_type: string; institution: string | null; currency: string;
+  opening_balance: string; current_balance: string; credit_limit: string | null; available_credit: string | null;
+  notes: string | null; is_archived: boolean; created_at: string;
+}
+export interface FinanceTransaction {
+  id: string; account_id: string; account_name: string; destination_account_id: string | null;
+  destination_account_name: string | null; transaction_type: string; amount: string; category: string;
+  merchant: string | null; description: string | null; occurred_at: string; notes: string | null; created_at: string;
+}
+export interface FinanceOverview {
+  currency: string; month_income: string; month_spending: string; month_net: string; total_assets: string;
+  total_debt: string; net_worth: string; account_count: number; transaction_count_month: number;
+  spending_by_category: { category: string; amount: string }[];
+}

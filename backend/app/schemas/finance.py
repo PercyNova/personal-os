@@ -1,0 +1,93 @@
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import Field, model_validator
+from sqlmodel import SQLModel
+
+from app.schemas.common import Schema
+
+AccountType = Literal["bank", "cash", "savings", "credit_card", "loan"]
+TransactionType = Literal["income", "expense", "transfer", "refund", "interest"]
+
+class FinanceAccountCreate(SQLModel):
+    name: str = Field(min_length=1, max_length=120)
+    account_type: AccountType
+    institution: str | None = Field(default=None, max_length=120)
+    opening_balance: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    credit_limit: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
+    notes: str | None = None
+
+    @model_validator(mode="after")
+    def validate_credit_limit(self):
+        if self.account_type == "credit_card" and self.credit_limit is not None and self.opening_balance > self.credit_limit:
+            raise ValueError("Opening card balance cannot exceed its credit limit")
+        return self
+
+class FinanceAccountPublic(Schema):
+    id: uuid.UUID
+    name: str
+    account_type: str
+    institution: str | None
+    currency: str
+    opening_balance: Decimal
+    current_balance: Decimal
+    credit_limit: Decimal | None
+    available_credit: Decimal | None
+    notes: str | None
+    is_archived: bool
+    created_at: datetime
+
+class FinanceTransactionCreate(SQLModel):
+    account_id: uuid.UUID
+    destination_account_id: uuid.UUID | None = None
+    transaction_type: TransactionType
+    amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+    category: str = Field(default="other", min_length=1, max_length=60)
+    merchant: str | None = Field(default=None, max_length=160)
+    description: str | None = Field(default=None, max_length=240)
+    occurred_at: datetime
+    notes: str | None = None
+
+    @model_validator(mode="after")
+    def validate_transfer(self):
+        if self.transaction_type == "transfer":
+            if self.destination_account_id is None:
+                raise ValueError("Choose a destination account for a transfer")
+            if self.destination_account_id == self.account_id:
+                raise ValueError("Source and destination accounts must be different")
+        elif self.destination_account_id is not None:
+            raise ValueError("Only transfers can have a destination account")
+        return self
+
+class FinanceTransactionPublic(Schema):
+    id: uuid.UUID
+    account_id: uuid.UUID
+    account_name: str
+    destination_account_id: uuid.UUID | None
+    destination_account_name: str | None
+    transaction_type: str
+    amount: Decimal
+    category: str
+    merchant: str | None
+    description: str | None
+    occurred_at: datetime
+    notes: str | None
+    created_at: datetime
+
+class SpendingCategory(SQLModel):
+    category: str
+    amount: Decimal
+
+class FinanceOverview(SQLModel):
+    currency: str
+    month_income: Decimal
+    month_spending: Decimal
+    month_net: Decimal
+    total_assets: Decimal
+    total_debt: Decimal
+    net_worth: Decimal
+    account_count: int
+    transaction_count_month: int
+    spending_by_category: list[SpendingCategory]

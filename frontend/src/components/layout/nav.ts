@@ -13,6 +13,7 @@ import {
   Settings,
   Sparkles,
   Target,
+  Wallet,
   type LucideIcon,
 } from "lucide-react"
 
@@ -39,6 +40,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Habits", url: "/habits", icon: Repeat2, pageKey: "habits" },
       { title: "Journal", url: "/journal", icon: NotebookPen, pageKey: "journal" },
     ],
+  },
+  {
+    title: "Finance",
+    items: [{ title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" }],
   },
   {
     title: "Health",
@@ -75,6 +80,8 @@ export function visibleNavGroups(hiddenPages: string[] = []): NavGroup[] {
 }
 
 export function pageKeyForPath(pathname: string): string | null {
+  if (pathname.startsWith("/finance")) return "finance"
+  if (pathname.startsWith("/finance")) return "finance"
   if (pathname === "/food" || pathname === "/health/food") return "food"
   if (pathname === "/fitness" || pathname === "/health/fitness") return "fitness"
   return NAV_GROUPS.flatMap((group) => group.items).find((item) => item.url === pathname)?.pageKey ?? null
