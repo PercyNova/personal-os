@@ -36,7 +36,6 @@ for router in (
     habits.router,
     food.router,
     finance.router,
-    finance.router,
     fitness.router,
     health.router,
     journal.router,
