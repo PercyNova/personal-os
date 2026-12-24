@@ -1,0 +1,13 @@
+[1mdiff --cc frontend/src/types/api.ts[m
+[1mindex 0675d97,39a8d20..0000000[m
+[1m--- a/frontend/src/types/api.ts[m
+[1m+++ b/frontend/src/types/api.ts[m
+[36m@@@ -461,4 -461,3 +461,7 @@@[m [mexport interface FinanceRecurringSummar[m
+    paused_count: number[m
+    spending_by_category: FinanceRecurringCategoryTotal[][m
+  }[m
+[31m- \nexport interface FinanceBudget {\n  id: string\n  category: string\n  month_start: string\n  amount: string\n  rollover_enabled: boolean\n  spent: string\n  rollover_amount: string\n  available: string\n  remaining: string\n  created_at: string | null\n}\n\nexport interface FinanceBudgetSummary {\n  month_start: string\n  total_budget: string\n  total_spent: string\n  total_available: string\n  total_remaining: string\n  budgets: FinanceBudget[]\n}\n[m
+[32m++<<<<<<< HEAD[m
+[32m++\nexport interface FinanceBudget {\n  id: string\n  category: string\n  month_start: string\n  amount: string\n  rollover_enabled: boolean\n  spent: string\n  rollover_amount: string\n  available: string\n  remaining: string\n  created_at: string | null\n}\n\nexport interface FinanceBudgetSummary {\n  month_start: string\n  total_budget: string\n  total_spent: string\n  total_available: string\n  total_remaining: string\n  budgets: FinanceBudget[]\n}\n[m
+[32m++=======[m
+[32m++>>>>>>> 2ac3f90 (Add recurring payment API types)[m
