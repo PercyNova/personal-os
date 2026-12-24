@@ -92,8 +92,8 @@ def update_recurring_payment(
         account = owned(session, FinanceAccount, changes["account_id"], current_user)
         if account.is_archived:
             raise HTTPException(status_code=400, detail="Archived accounts cannot be used")
-    if row.status == "completed" and changes.get("status") == "active":
-        raise HTTPException(status_code=400, detail="Completed schedules cannot be restarted")
+    if row.status in {"completed", "cancelled"} and changes.get("status") == "active":
+        raise HTTPException(status_code=400, detail="Completed or cancelled schedules cannot be restarted")
     for key, value in changes.items():
         if key == "category" and value is not None:
             value = value.strip().lower()
