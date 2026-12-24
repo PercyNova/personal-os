@@ -44,7 +44,7 @@ export function HealthOverviewPage() {
   const weightHistory = data?.weight_history ?? []
   const firstWeight = weightHistory[0]
   const latestWeight = data?.latest_weight
-  const goalWeight = data?.profile.goal_weight_kg ?? null
+  const goalWeight = data?.profile.goal_weight_kg ?? 90
   const currentWeight = latestWeight?.value ?? null
   const totalChange = firstWeight && currentWeight !== null ? currentWeight - firstWeight.value : null
   const elapsedWeeks = firstWeight && latestWeight
@@ -77,7 +77,7 @@ export function HealthOverviewPage() {
   const saveProfile = useMutation({
     mutationFn: async () => api.patch("/health/profile", {
       height_cm: height.trim() ? Number(height) : data?.profile.height_cm ?? null,
-      goal_weight_kg: goal.trim() ? Number(goal) : data?.profile.goal_weight_kg ?? null,
+      goal_weight_kg: goal.trim() ? Number(goal) : data?.profile.goal_weight_kg ?? 90,
     }),
     onSuccess: () => {
       toast.success("Health goals updated")
@@ -184,7 +184,7 @@ export function HealthOverviewPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="health-goal">Goal weight (kg)</Label>
-              <Input id="health-goal" type="number" min="1" max="500" step="0.1" value={goal} onChange={(event) => setGoal(event.target.value)} placeholder={goalWeight ? String(goalWeight) : "Set a target"} />
+              <Input id="health-goal" type="number" min="1" max="500" step="0.1" value={goal} onChange={(event) => setGoal(event.target.value)} placeholder={String(goalWeight)} />
             </div>
             <Button type="submit" disabled={saveProfile.isPending}>Save health settings</Button>
           </form>
