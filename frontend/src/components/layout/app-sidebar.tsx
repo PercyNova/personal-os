@@ -26,7 +26,7 @@ export function AppSidebar() {
     queryKey: ["settings"],
     queryFn: async () => (await api.get<UserSettings>("/settings")).data,
   })
-  const navGroups = visibleNavGroups(settings.data?.hidden_pages ?? [])
+  const navGroups = visibleNavGroups(settings.data?.hidden_pages ?? ["food"])
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border/80">
