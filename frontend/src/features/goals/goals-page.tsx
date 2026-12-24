@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronRight, CirclePause, Clock3, Flag, Plus, Target, TrendingUp } from "lucide-react"
+import { CheckCircle2, ChevronDown, ChevronRight, Clock3, Flag, Plus, Target, TrendingUp } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatusBadge, StatCard } from "@/components/common"
