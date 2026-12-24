@@ -129,7 +129,7 @@ export function HealthOverviewPage() {
         actions={
           <>
             <Button asChild variant="outline"><Link to="/health/fitness"><Dumbbell className="mr-2 size-4" />Fitness</Link></Button>
-            {!settings.data?.hidden_pages.includes("food") ? <Button asChild variant="outline"><Link to="/health/food"><Apple className="mr-2 size-4" />Food</Link></Button> : null}
+            {settings.data && !settings.data.hidden_pages.includes("food") ? <Button asChild variant="outline"><Link to="/health/food"><Apple className="mr-2 size-4" />Food</Link></Button> : null}
           </>
         }
       />
