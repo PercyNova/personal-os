@@ -55,9 +55,16 @@ def upgrade() -> None:
         "finance_transactions",
         ["recurring_payment_id"],
     )
+    op.create_index(
+        "uq_finance_transactions_recurring_occurrence",
+        "finance_transactions",
+        ["recurring_payment_id", "occurred_at"],
+        unique=True,
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("uq_finance_transactions_recurring_occurrence", table_name="finance_transactions")
     op.drop_index("ix_finance_transactions_recurring_payment_id", table_name="finance_transactions")
     op.drop_constraint("fk_finance_transactions_recurring_payment_id", "finance_transactions", type_="foreignkey")
     op.drop_column("finance_transactions", "recurring_payment_id")
