@@ -46,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "Finance",
     items: [
       { title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" },
-      { title: "Budgets", url: "/finance/budgets", icon: PieChart },
+      { title: "Budgets", url: "/finance/budgets", icon: PieChart, pageKey: "finance" },
     ],
   },
   {
@@ -71,7 +71,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export const PAGE_OPTIONS = NAV_GROUPS
   .flatMap((group) => group.items)
-  .filter((item) => item.pageKey && item.pageKey !== "dashboard")
+  .filter((item) => item.pageKey && item.pageKey !== "dashboard" && item.url !== "/finance/budgets")
   .map((item) => ({ key: item.pageKey as string, label: item.title }))
 
 export function visibleNavGroups(hiddenPages: string[] = []): NavGroup[] {
