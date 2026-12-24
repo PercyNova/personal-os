@@ -39,6 +39,27 @@ def month_spend(transactions: list[FinanceTransaction], category: str, start: da
     return max(total, ZERO)
 
 
+def carried_amount(
+    category: str,
+    month_start: date,
+    budgets_by_month: dict[tuple[str, date], FinanceBudget],
+    transactions: list[FinanceTransaction],
+    depth: int = 0,
+) -> Decimal:
+    if depth >= 120:
+        return ZERO
+    previous_month = shift_month(month_start, -1)
+    previous = budgets_by_month.get((category, previous_month))
+    if previous is None:
+        return ZERO
+    prior_rollover = (
+        carried_amount(category, previous_month, budgets_by_month, transactions, depth + 1)
+        if previous.rollover_enabled
+        else ZERO
+    )
+    return max(previous.amount + prior_rollover - month_spend(transactions, category, previous_month), ZERO)
+
+
 def budget_rows(session: SessionDep, user_id: uuid.UUID, month_start: date) -> list[FinanceBudgetPublic]:
     budgets = session.exec(select(FinanceBudget).where(
         FinanceBudget.user_id == user_id,
@@ -49,11 +70,7 @@ def budget_rows(session: SessionDep, user_id: uuid.UUID, month_start: date) -> l
     by_key = {(budget.category, budget.month_start): budget for budget in all_budgets}
     rows = []
     for budget in budgets:
-        rollover = ZERO
-        previous_month = shift_month(month_start, -1)
-        previous = by_key.get((budget.category, previous_month))
-        if budget.rollover_enabled and previous:
-            rollover = max(previous.amount - month_spend(transactions, budget.category, previous_month), ZERO)
+        rollover = carried_amount(budget.category, month_start, by_key, transactions) if budget.rollover_enabled else ZERO
         spent = month_spend(transactions, budget.category, month_start)
         available = budget.amount + rollover
         rows.append(FinanceBudgetPublic(
