@@ -55,7 +55,7 @@ def create_recurring_payment(
     if payload.term_months is not None:
         end_date = payload.start_date
         for _ in range(payload.term_months - 1):
-            end_date = add_month(end_date)
+            end_date = add_month(end_date, payload.start_date.day)
     row = RecurringPayment(
         user_id=current_user.id,
         account_id=payload.account_id,
