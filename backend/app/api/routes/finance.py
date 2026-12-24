@@ -13,34 +13,34 @@ from app.services.finance import account_balances, account_public, load_finance_
 
 router = APIRouter(prefix="/finance", tags=["finance"])
 
-def transaction_public(session: SessionDep, row: FinanceTransaction):
+def transaction_public(session: SessionDep, row: FinanceTransaction) -> FinanceTransactionPublic:
     account = session.get(FinanceAccount, row.account_id)
     destination = session.get(FinanceAccount, row.destination_account_id) if row.destination_account_id else None
     return FinanceTransactionPublic(**row.model_dump(), account_name=account.name if account else "Unknown account", destination_account_name=destination.name if destination else None)
 
 @router.get("/accounts", response_model=Page[FinanceAccountPublic])
-def list_accounts(session: SessionDep, current_user: CurrentUser):
+def list_accounts(session: SessionDep, current_user: CurrentUser) -> Page[FinanceAccountPublic]:
     accounts, txs = load_finance_data(session, current_user.id)
     balances = account_balances(accounts, txs)
     rows = [FinanceAccountPublic(**account_public(a, balances[a.id])) for a in accounts]
     return Page(data=rows, count=len(rows))
 
 @router.post("/accounts", response_model=FinanceAccountPublic, status_code=201)
-def create_account(*, session: SessionDep, current_user: CurrentUser, payload: FinanceAccountCreate):
+def create_account(*, session: SessionDep, current_user: CurrentUser, payload: FinanceAccountCreate) -> FinanceAccountPublic:
     row = FinanceAccount(user_id=current_user.id, name=payload.name.strip(), account_type=payload.account_type, institution=payload.institution, opening_balance=payload.opening_balance, credit_limit=payload.credit_limit, notes=payload.notes)
     audit.record(session=session, user=current_user, entity_type="finance_account", entity_id=row.id, action="create", payload={"account_type": row.account_type})
     commit(session, row)
     return FinanceAccountPublic(**account_public(row, row.opening_balance))
 
 @router.get("/transactions", response_model=Page[FinanceTransactionPublic])
-def list_transactions(session: SessionDep, current_user: CurrentUser, limit: int = Query(default=100, ge=1, le=500), offset: int = Query(default=0, ge=0)):
+def list_transactions(session: SessionDep, current_user: CurrentUser, limit: int = Query(default=100, ge=1, le=500), offset: int = Query(default=0, ge=0)) -> Page[FinanceTransactionPublic]:
     statement = select(FinanceTransaction).where(FinanceTransaction.user_id == current_user.id)
     count = len(session.exec(statement).all())
     rows = session.exec(statement.order_by(FinanceTransaction.occurred_at.desc()).offset(offset).limit(limit)).all()
     return Page(data=[transaction_public(session, row) for row in rows], count=count)
 
 @router.post("/transactions", response_model=FinanceTransactionPublic, status_code=201)
-def create_transaction(*, session: SessionDep, current_user: CurrentUser, payload: FinanceTransactionCreate):
+def create_transaction(*, session: SessionDep, current_user: CurrentUser, payload: FinanceTransactionCreate) -> FinanceTransactionPublic:
     source = owned(session, FinanceAccount, payload.account_id, current_user)
     if source.is_archived:
         raise HTTPException(status_code=400, detail="Archived accounts cannot be used")
@@ -54,7 +54,7 @@ def create_transaction(*, session: SessionDep, current_user: CurrentUser, payloa
     return transaction_public(session, row)
 
 @router.delete("/transactions/{transaction_id}")
-def delete_transaction(transaction_id: uuid.UUID, *, session: SessionDep, current_user: CurrentUser):
+def delete_transaction(transaction_id: uuid.UUID, *, session: SessionDep, current_user: CurrentUser) -> dict[str, str]:
     row = owned(session, FinanceTransaction, transaction_id, current_user)
     audit.record(session=session, user=current_user, entity_type="finance_transaction", entity_id=row.id, action="delete", payload={"transaction_type": row.transaction_type, "amount": str(row.amount)})
     session.delete(row)
@@ -62,7 +62,7 @@ def delete_transaction(transaction_id: uuid.UUID, *, session: SessionDep, curren
     return {"message": "Transaction deleted"}
 
 @router.get("/overview", response_model=FinanceOverview)
-def read_finance_overview(session: SessionDep, current_user: CurrentUser):
+def read_finance_overview(session: SessionDep, current_user: CurrentUser) -> FinanceOverview:
     accounts, txs = load_finance_data(session, current_user.id)
     balances = account_balances(accounts, txs)
     assets = sum((balances[a.id] for a in accounts if a.account_type in {"bank", "cash", "savings"}), Decimal("0.00"))
