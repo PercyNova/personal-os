@@ -14,7 +14,6 @@ import {
   Sparkles,
   Target,
   Wallet,
-  Wallet,
   type LucideIcon,
 } from "lucide-react"
 
