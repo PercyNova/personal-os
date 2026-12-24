@@ -51,3 +51,34 @@ def test_finance_budget_tracks_expenses_and_refunds(client, token_headers):
     updated = client.get(f"{API}/budgets?month_start={month_start}", headers=token_headers)
     assert updated.json()["budgets"][0]["spent"] == "250.00"
     assert updated.json()["budgets"][0]["remaining"] == "250.00"
+
+def test_finance_budget_rollover_carries_forward_unused_amount(client, token_headers):
+    from datetime import date, timedelta
+
+    bank = client.post(f"{API}/accounts", headers=token_headers, json={
+        "name":"Rollover test bank","account_type":"bank","opening_balance":"5000.00",
+    })
+    assert bank.status_code == 201, bank.text
+    today = date.today().replace(day=1)
+    previous_month = (today - timedelta(days=1)).replace(day=1)
+    previous_date = datetime(previous_month.year, previous_month.month, 10, tzinfo=UTC)
+    expense = client.post(f"{API}/transactions", headers=token_headers, json={
+        "account_id":bank.json()["id"],"transaction_type":"expense",
+        "amount":"75.00","category":"transport","occurred_at":previous_date.isoformat(),
+    })
+    assert expense.status_code == 201, expense.text
+    previous_budget = client.post(f"{API}/budgets", headers=token_headers, json={
+        "category":"transport","month_start":previous_month.isoformat(),
+        "amount":"200.00","rollover_enabled":True,
+    })
+    assert previous_budget.status_code == 201, previous_budget.text
+    current_budget = client.post(f"{API}/budgets", headers=token_headers, json={
+        "category":"transport","month_start":today.isoformat(),
+        "amount":"100.00","rollover_enabled":True,
+    })
+    assert current_budget.status_code == 201, current_budget.text
+    summary = client.get(f"{API}/budgets?month_start={today.isoformat()}", headers=token_headers)
+    assert summary.status_code == 200, summary.text
+    row = summary.json()["budgets"][0]
+    assert row["rollover_amount"] == "125.00"
+    assert row["available"] == "225.00"
