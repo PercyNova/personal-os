@@ -44,7 +44,10 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "Finance",
-    items: [{ title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" },\n      { title: "Budgets", url: "/finance/budgets", icon: PieChart }],
+    items: [
+      { title: "Finance", url: "/finance", icon: Wallet, pageKey: "finance" },
+      { title: "Budgets", url: "/finance/budgets", icon: PieChart },
+    ],
   },
   {
     title: "Health",
@@ -81,7 +84,6 @@ export function visibleNavGroups(hiddenPages: string[] = []): NavGroup[] {
 }
 
 export function pageKeyForPath(pathname: string): string | null {
-  if (pathname.startsWith("/finance")) return "finance"
   if (pathname.startsWith("/finance")) return "finance"
   if (pathname === "/food" || pathname === "/health/food") return "food"
   if (pathname === "/fitness" || pathname === "/health/fitness") return "fitness"
