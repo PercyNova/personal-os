@@ -7,9 +7,8 @@ from app.models.dimensions import (
     DimensionCategory,
     LifeDimension,
 )
+from app.models.finance import FinanceAccount, FinanceTransaction
 from app.models.fitness import WorkoutSession, WorkoutSet
-from app.models.finance import FinanceAccount, FinanceTransaction
-from app.models.finance import FinanceAccount, FinanceTransaction
 from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.goals import Goal, Milestone
 from app.models.habits import Habit, HabitGoalLink, HabitLog
@@ -30,8 +29,6 @@ __all__ = [
     "DEFAULT_DIMENSIONS",
     "DimensionCategory",
     "FoodItem",
-    "FinanceAccount",
-    "FinanceTransaction",
     "FinanceAccount",
     "FinanceTransaction",
     "Goal",
