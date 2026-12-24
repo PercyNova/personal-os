@@ -67,7 +67,7 @@ export function FinanceBudgetsPage() {
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1.5"><Label>Category</Label><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{categories.map(c=><SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>)}</SelectContent></Select></div>
           <div className="space-y-1.5"><Label>Monthly amount (R)</Label><Input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} required/></div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border p-3"><div><Label htmlFor="budget-rollover">Roll over unused money</Label><p className="text-xs text-muted-foreground">Add last month's unused allocation.</p></div><Switch id="budget-rollover" checked={rollover} onCheckedChange={setRollover}/></div>
+          <div className="flex items-center justify-between gap-3 rounded-lg border p-3"><div><Label htmlFor="budget-rollover">Roll over unused money</Label><p className="text-xs text-muted-foreground">Add last month's unused allocation.</p></div><input id="budget-rollover" type="checkbox" checked={rollover} onChange={e=>setRollover(e.target.checked)} className="size-4 accent-primary"/></div>
           <Button className="w-full" type="submit" disabled={save.isPending}><Plus className="mr-2 size-4"/>Save budget</Button>
         </form>
       </SectionCard>
