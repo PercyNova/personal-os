@@ -46,7 +46,7 @@ def budget_rows(session: SessionDep, user_id: uuid.UUID, month_start: date) -> l
     ).order_by(FinanceBudget.category)).all()
     all_budgets = session.exec(select(FinanceBudget).where(FinanceBudget.user_id == user_id)).all()
     transactions = session.exec(select(FinanceTransaction).where(FinanceTransaction.user_id == user_id)).all()
-    by_key = {(b.category, b.month_start): b for b in all_budgets}
+    by_key = {(budget.category, budget.month_start): budget for budget in all_budgets}
     rows = []
     for budget in budgets:
         rollover = ZERO
