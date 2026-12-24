@@ -17,5 +17,9 @@ class UserSettings(BaseTable, table=True):
     notification_preferences: dict = Field(
         default_factory=dict, sa_column=Column(JSON, nullable=False)
     )
+    hidden_pages: list[str] = Field(
+        default_factory=lambda: ["food"],
+        sa_column=Column(JSON, nullable=False),
+    )
     theme: str = Field(default="dark", max_length=20)
     week_starts_on: int = Field(default=1, ge=0, le=6)
