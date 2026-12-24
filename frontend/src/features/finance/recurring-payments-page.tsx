@@ -51,7 +51,7 @@ export function FinanceRecurringPage() {
   }
   const rows = payments.data?.data ?? []
   const accountRows = accounts.data?.data ?? []
-  return <div className="space-y-4 sm:space-y-6">
+  return <div className="space-y-4 sm:space-y-4">
     <PageHeader title="Recurring payments" description="Subscriptions, monthly instalments and other payments that repeat."/>
     <nav aria-label="Finance sections" className="flex w-full gap-1 overflow-x-auto rounded-xl border bg-card/70 p-1">
       {[["/finance","Overview"],["/finance/transactions","Transactions"],["/finance/accounts","Accounts & debt"],["/finance/recurring","Recurring"],["/finance/budgets","Budgets"]].map(([to,label])=><Button key={to} asChild size="sm" className="shrink-0" variant={to==="/finance/recurring"?"secondary":"ghost"}><Link to={to}>{label}</Link></Button>)}

@@ -98,7 +98,7 @@ export function DimensionsPage() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-4">
       <PageHeader title="Life Dimensions" description="A living picture of the areas that make up your life. Notice patterns, choose where to invest attention, and track what changes."
         actions={<Button asChild variant="outline" size="sm"><Link to="/reviews"><BookOpen className="mr-2 size-4" />Life review</Link></Button>} />
 

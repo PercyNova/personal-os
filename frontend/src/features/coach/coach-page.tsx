@@ -108,8 +108,8 @@ export function CoachPage() {
         description="A strict, evidence-bound coach. It proposes; you decide. Nothing here changes your goals on its own."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-4">
           <SectionCard
             title="Request a coaching pass"
             description="The model only sees the records summarised on the right."
@@ -361,7 +361,7 @@ export function CoachPage() {
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <SectionCard
             title="Authorised context"
             description="Exactly what the coach may read."

@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { MobileNav } from "@/components/layout/mobile-nav"
 import { Header } from "@/components/layout/header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import api from "@/lib/api"
@@ -25,9 +26,10 @@ export function AppShell() {
       <AppSidebar />
       <SidebarInset>
         <Header />
-        <main className="min-w-0 flex-1 p-3 sm:p-4 md:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-6xl min-w-0 space-y-4 sm:space-y-6"><Outlet /></div>
+        <main className="min-w-0 flex-1 p-3 pb-24 md:p-4 lg:p-5">
+          <div className="mx-auto w-full max-w-6xl min-w-0 space-y-3 md:space-y-4"><Outlet /></div>
         </main>
+        <MobileNav hiddenPages={hiddenPages} />
       </SidebarInset>
     </SidebarProvider>
   )

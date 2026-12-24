@@ -47,7 +47,7 @@ export function FinanceBudgetsPage() {
     save.mutate()
   }
   const data = query.data
-  return <div className="space-y-4 sm:space-y-6">
+  return <div className="space-y-4 sm:space-y-4">
     <PageHeader title="Budgets" description="Set category limits, track actual spending and carry unused money forward."/>
     <nav aria-label="Finance sections" className="flex w-full gap-1 overflow-x-auto rounded-xl border bg-card/70 p-1">
       {[[ "/finance","Overview"],["/finance/transactions","Transactions"],["/finance/accounts","Accounts & debt"],["/finance/recurring","Recurring"],["/finance/budgets","Budgets"]].map(([to,label])=><Button key={to} asChild size="sm" className="shrink-0" variant={to==="/finance/budgets"?"secondary":"ghost"}><Link to={to}>{label}</Link></Button>)}

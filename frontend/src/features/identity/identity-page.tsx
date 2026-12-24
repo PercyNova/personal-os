@@ -200,7 +200,7 @@ export function IdentityPage() {
         </form>
       </SectionCard>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard
           title="Attributes"
           description="Strengths, weaknesses, skills, boundaries and limiting behaviours."
