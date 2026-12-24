@@ -97,7 +97,15 @@ def read_health_overview(session: SessionDep, current_user: CurrentUser) -> Heal
         .order_by(HealthMetric.recorded_at.desc())
         .limit(500)
     ).all()
-    weights = [row for row in rows if row.metric_type == "weight_kg"]
+    weights = session.exec(
+        select(HealthMetric)
+        .where(
+            HealthMetric.user_id == current_user.id,
+            HealthMetric.metric_type == "weight_kg",
+        )
+        .order_by(HealthMetric.recorded_at.desc())
+        .limit(500)
+    ).all()
     sleeps = [row for row in rows if row.metric_type == "sleep_hours"]
     cutoff = datetime.now(UTC) - timedelta(days=7)
     recent_sleep = [row.value for row in sleeps if row.recorded_at >= cutoff]
