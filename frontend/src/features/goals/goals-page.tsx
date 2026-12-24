@@ -25,17 +25,23 @@ const PRIORITIES = [
 ]
 const priorityLabel = (value: number) => PRIORITIES.find((item) => Number(item.value) === value)?.label ?? "Medium"
 const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value)))
+const hasReachedNumericTarget = (goal: Pick<Goal, "baseline_value" | "target_value" | "current_value">): boolean => {
+  if (goal.baseline_value == null || goal.target_value == null || goal.current_value == null) return false
+  return goal.target_value >= goal.baseline_value
+    ? goal.current_value >= goal.target_value
+    : goal.current_value <= goal.target_value
+}
 const progressFor = (goal: GoalDetail): number => {
-  if (goal.goal_type === "quantitative" && goal.baseline_value != null && goal.target_value != null && goal.current_value != null) {
-    const range = goal.target_value - goal.baseline_value
-    if (range === 0) return goal.current_value >= goal.target_value ? 100 : 0
-    return clamp(((goal.current_value - goal.baseline_value) / range) * 100)
+  if (goal.baseline_value != null && goal.target_value != null && goal.current_value != null) {
+    const range = Math.abs(goal.target_value - goal.baseline_value)
+    if (range === 0) return goal.current_value === goal.target_value ? 100 : 0
+    const progress = goal.target_value >= goal.baseline_value
+      ? (goal.current_value - goal.baseline_value) / range
+      : (goal.baseline_value - goal.current_value) / range
+    return clamp(progress * 100)
   }
   if (goal.milestones.length) {
     return clamp((goal.milestones.filter((item) => item.status === "completed").length / goal.milestones.length) * 100)
-  }
-  if (goal.current_value != null && goal.target_value != null && goal.target_value !== 0) {
-    return clamp((goal.current_value / goal.target_value) * 100)
   }
   return goal.status === "completed" ? 100 : 0
 }
@@ -110,7 +116,13 @@ export function GoalsPage() {
     onError: (error) => toast.error(errorMessage(error)),
   })
   const updateGoal = useMutation({
-    mutationFn: async ({ id, values }: { id: string; values: Record<string, unknown> }) => api.patch(`/goals/${id}`, values),
+    mutationFn: async ({ id, values }: { id: string; values: Record<string, unknown> }) => {
+      const goal = goals.data?.data.find((item) => item.id === id)
+      if (values.status === "completed" && goal && goal.baseline_value != null && goal.target_value != null && !hasReachedNumericTarget({ ...goal, current_value: goal.current_value })) {
+        throw new Error("This goal has not reached its numeric target yet.")
+      }
+      return api.patch(`/goals/${id}`, values)
+    },
     onSuccess: () => { toast.success("Goal updated"); invalidate() },
     onError: (error) => toast.error(errorMessage(error)),
   })
@@ -125,7 +137,13 @@ export function GoalsPage() {
     onError: (error) => toast.error(errorMessage(error)),
   })
   const completeGoal = useMutation({
-    mutationFn: async (id: string) => api.post(`/goals/${id}/complete`, { evidence }),
+    mutationFn: async (id: string) => {
+      const goal = goals.data?.data.find((item) => item.id === id)
+      if (goal && goal.baseline_value != null && goal.target_value != null && !hasReachedNumericTarget(goal)) {
+        throw new Error("Reach the numeric target before completing this goal.")
+      }
+      return api.post(`/goals/${id}/complete`, { evidence })
+    },
     onSuccess: () => { toast.success("Goal completed"); setEvidence(""); invalidate() },
     onError: (error) => toast.error(errorMessage(error)),
   })
@@ -231,7 +249,8 @@ export function GoalsPage() {
                             <div className="flex gap-2"><Input value={milestoneTitle} onChange={(event) => setMilestoneTitle(event.target.value)} placeholder="Add a milestone" /><Button size="sm" variant="outline" disabled={!milestoneTitle.trim() || addMilestone.isPending} onClick={() => addMilestone.mutate(goal.id)}>Add</Button></div>
                           </div>
                           <Separator />
-                          <div className="space-y-2"><Label htmlFor={`evidence-${goal.id}`}>Completion evidence</Label><Textarea id={`evidence-${goal.id}`} value={evidence} onChange={(event) => setEvidence(event.target.value)} placeholder="What proves this goal is complete?" rows={2} /><Button size="sm" disabled={!evidence.trim() || completeGoal.isPending} onClick={() => completeGoal.mutate(goal.id)}>Mark goal complete</Button></div>
+                          <div className="space-y-2"><Label htmlFor={`evidence-${goal.id}`}>Completion evidence</Label><Textarea id={`evidence-${goal.id}`} value={evidence} onChange={(event) => setEvidence(event.target.value)} placeholder="What proves this goal is complete?" rows={2} /><Button size="sm" disabled={!evidence.trim() || completeGoal.isPending || (goal.baseline_value != null && goal.target_value != null && !hasReachedNumericTarget(goal))} onClick={() => completeGoal.mutate(goal.id)}>Mark goal complete</Button>
+                            {goal.baseline_value != null && goal.target_value != null && !hasReachedNumericTarget(goal) ? <p className="text-xs text-muted-foreground">This goal can only be completed once the target value is reached.</p> : null}</div>
                         </> : null}
                       </div>
                     ) : null}
