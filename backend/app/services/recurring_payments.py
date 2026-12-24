@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime, time, UTC, timedelta
+from datetime import date, datetime, time, UTC
 from decimal import Decimal
 
 from sqlmodel import Session, select
@@ -10,11 +10,12 @@ from app.models.recurring_payment import RecurringPayment
 ZERO = Decimal("0.00")
 
 
-def add_month(value: date) -> date:
+def add_month(value: date, anchor_day: int | None = None) -> date:
     month_index = value.month
     year = value.year + (month_index // 12)
     month = (month_index % 12) + 1
-    return date(year, month, min(value.day, calendar.monthrange(year, month)[1]))
+    day = anchor_day or value.day
+    return date(year, month, min(day, calendar.monthrange(year, month)[1]))
 
 
 def process_due_payments(session: Session, user_id) -> int:
@@ -64,7 +65,7 @@ def process_due_payments(session: Session, user_id) -> int:
             if payment.term_months is not None and payment.occurrences_created >= payment.term_months:
                 payment.status = "completed"
                 break
-            payment.next_due_date = add_month(due)
+            payment.next_due_date = add_month(due, payment.start_date.day)
             if payment.end_date is not None and payment.next_due_date > payment.end_date:
                 payment.status = "completed"
                 break
