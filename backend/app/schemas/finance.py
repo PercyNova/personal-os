@@ -74,6 +74,7 @@ class FinanceTransactionPublic(Schema):
     description: str | None
     occurred_at: datetime
     notes: str | None
+    recurring_payment_id: uuid.UUID | None = None
     created_at: datetime
 
 class SpendingCategory(SQLModel):
