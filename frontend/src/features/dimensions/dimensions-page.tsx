@@ -128,12 +128,48 @@ export function DimensionsPage() {
           {radarData.length >= 3 ? (
             <div className="h-[300px] w-full sm:h-[360px]" role="img" aria-label="Radar chart showing latest life dimension assessment scores out of ten">
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart data={radarData} outerRadius="72%">
-                  <PolarGrid className="stroke-border" />
-                  <PolarAngleAxis dataKey="dimension" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                  <PolarRadiusAxis angle={90} domain={[0, 10]} tickCount={6} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} />
-                  <Radar name="Latest score" dataKey="score" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.24} strokeWidth={2} />
-                  <Tooltip formatter={(value) => [String(value) + "/10", "Latest score"]} contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))" }} />
+                <RadarChart data={radarData} outerRadius="70%">
+                  <PolarGrid stroke="var(--border)" strokeOpacity={0.9} />
+                  <PolarAngleAxis
+                    dataKey="dimension"
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11, fontWeight: 500 }}
+                    tickLine={false}
+                    axisLine={{ stroke: "var(--border)" }}
+                  />
+                  <PolarRadiusAxis
+                    angle={90}
+                    domain={[0, 10]}
+                    tickCount={6}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Radar
+                    name="Latest score"
+                    dataKey="score"
+                    stroke="var(--primary)"
+                    strokeWidth={2.5}
+                    strokeOpacity={0.95}
+                    fill="var(--primary)"
+                    fillOpacity={0.2}
+                    dot={{ r: 3, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 1.5 }}
+                    activeDot={{ r: 5, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                  <Tooltip
+                    cursor={false}
+                    formatter={(value) => [String(value) + "/10", "Latest score"]}
+                    contentStyle={{
+                      borderRadius: 12,
+                      border: "1px solid var(--border)",
+                      backgroundColor: "var(--card)",
+                      color: "var(--foreground)",
+                      boxShadow: "0 8px 24px -12px color-mix(in oklab, var(--foreground) 35%, transparent)",
+                      padding: "8px 12px",
+                    }}
+                    labelStyle={{ color: "var(--foreground)", fontWeight: 600, marginBottom: 4 }}
+                    itemStyle={{ color: "var(--muted-foreground)", fontSize: 12 }}
+                  />
                 </RadarChart>
               </ResponsiveContainer>
             </div>
