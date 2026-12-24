@@ -7,7 +7,7 @@ from app.models.dimensions import (
     DimensionCategory,
     LifeDimension,
 )
-from app.models.fitness import WorkoutSession, WorkoutSet
+from app.models.fitness import WorkoutSession, WorkoutSet\nfrom app.models.finance import FinanceAccount, FinanceTransaction
 from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.goals import Goal, Milestone
 from app.models.habits import Habit, HabitGoalLink, HabitLog
@@ -27,7 +27,7 @@ __all__ = [
     "CoachingRecommendation",
     "DEFAULT_DIMENSIONS",
     "DimensionCategory",
-    "FoodItem",
+    "FoodItem",\n    "FinanceAccount",\n    "FinanceTransaction",
     "Goal",
     "Habit",
     "HabitGoalLink",

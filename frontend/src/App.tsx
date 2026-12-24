@@ -17,7 +17,7 @@ import { CoachPage } from "@/features/coach/coach-page"
 import { ProgressPage } from "@/features/analytics/progress-page"
 import { ProjectsPage } from "@/features/projects/projects-page"
 import { ReviewsPage } from "@/features/reviews/reviews-page"
-import { SettingsPage } from "@/features/settings/settings-page"
+import { SettingsPage } from "@/features/settings/settings-page"\nimport { FinanceAccountsPage, FinanceOverviewPage, FinanceTransactionsPage } from "@/features/finance/finance-page"
 
 export default function App() {
   return (
@@ -31,7 +31,7 @@ export default function App() {
           <Route path="/dimensions" element={<DimensionsPage />} />
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/habits" element={<HabitsPage />} />
-          <Route path="/health" element={<HealthOverviewPage />} />
+          <Route path="/health" element={<HealthOverviewPage />} />\n          <Route path="/finance" element={<FinanceOverviewPage />} />\n          <Route path="/finance/transactions" element={<FinanceTransactionsPage />} />\n          <Route path="/finance/accounts" element={<FinanceAccountsPage />} />
           <Route path="/health/fitness" element={<FitnessPage />} />
           <Route path="/health/food" element={<FoodPage />} />
           <Route path="/fitness" element={<Navigate to="/health/fitness" replace />} />

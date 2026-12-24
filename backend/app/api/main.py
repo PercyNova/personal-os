@@ -33,7 +33,7 @@ for router in (
     goals.router,
     goals.milestones_router,
     habits.router,
-    food.router,
+    food.router,\n    finance.router,
     fitness.router,
     health.router,
     journal.router,

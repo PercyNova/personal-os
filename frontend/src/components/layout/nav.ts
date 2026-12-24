@@ -13,7 +13,7 @@ import {
   Settings,
   Sparkles,
   Target,
-  type LucideIcon,
+  Wallet,\n  type LucideIcon,
 } from "lucide-react"
 
 export interface NavItem {
@@ -75,7 +75,7 @@ export function visibleNavGroups(hiddenPages: string[] = []): NavGroup[] {
 }
 
 export function pageKeyForPath(pathname: string): string | null {
-  if (pathname === "/food" || pathname === "/health/food") return "food"
+  if (pathname.startsWith("/finance")) return "finance"\n  if (pathname === "/food" || pathname === "/health/food") return "food"
   if (pathname === "/fitness" || pathname === "/health/fitness") return "fitness"
   return NAV_GROUPS.flatMap((group) => group.items).find((item) => item.url === pathname)?.pageKey ?? null
 }
