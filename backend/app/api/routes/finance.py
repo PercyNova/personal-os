@@ -10,6 +10,7 @@ from app.schemas.common import Page
 from app.schemas.finance import FinanceAccountCreate, FinanceAccountPublic, FinanceOverview, FinanceTransactionCreate, FinanceTransactionPublic, SpendingCategory
 from app.services import audit
 from app.services.finance import account_balances, account_public, load_finance_data, monthly_summary
+from app.services.recurring_payments import process_due_payments
 
 router = APIRouter(prefix="/finance", tags=["finance"])
 
@@ -34,6 +35,7 @@ def create_account(*, session: SessionDep, current_user: CurrentUser, payload: F
 
 @router.get("/transactions", response_model=Page[FinanceTransactionPublic])
 def list_transactions(session: SessionDep, current_user: CurrentUser, limit: int = Query(default=100, ge=1, le=500), offset: int = Query(default=0, ge=0)) -> Page[FinanceTransactionPublic]:
+    process_due_payments(session, current_user.id)
     statement = select(FinanceTransaction).where(FinanceTransaction.user_id == current_user.id)
     count = len(session.exec(statement).all())
     rows = session.exec(statement.order_by(FinanceTransaction.occurred_at.desc()).offset(offset).limit(limit)).all()
@@ -63,6 +65,7 @@ def delete_transaction(transaction_id: uuid.UUID, *, session: SessionDep, curren
 
 @router.get("/overview", response_model=FinanceOverview)
 def read_finance_overview(session: SessionDep, current_user: CurrentUser) -> FinanceOverview:
+    process_due_payments(session, current_user.id)
     accounts, txs = load_finance_data(session, current_user.id)
     balances = account_balances(accounts, txs)
     assets = sum((balances[a.id] for a in accounts if a.account_type in {"bank", "cash", "savings"}), Decimal("0.00"))

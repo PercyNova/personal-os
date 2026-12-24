@@ -19,6 +19,7 @@ import { ProjectsPage } from "@/features/projects/projects-page"
 import { ReviewsPage } from "@/features/reviews/reviews-page"
 import { SettingsPage } from "@/features/settings/settings-page"
 import { FinanceAccountsPage, FinanceOverviewPage, FinanceTransactionsPage } from "@/features/finance/finance-page"
+import { FinanceRecurringPage } from "@/features/finance/recurring-payments-page"
 
 export default function App() {
   return (
@@ -36,9 +37,7 @@ export default function App() {
           <Route path="/finance" element={<FinanceOverviewPage />} />
           <Route path="/finance/transactions" element={<FinanceTransactionsPage />} />
           <Route path="/finance/accounts" element={<FinanceAccountsPage />} />
-          <Route path="/finance" element={<FinanceOverviewPage />} />
-          <Route path="/finance/transactions" element={<FinanceTransactionsPage />} />
-          <Route path="/finance/accounts" element={<FinanceAccountsPage />} />
+          <Route path="/finance/recurring" element={<FinanceRecurringPage />} />
           <Route path="/health/fitness" element={<FitnessPage />} />
           <Route path="/health/food" element={<FoodPage />} />
           <Route path="/fitness" element={<Navigate to="/health/fitness" replace />} />

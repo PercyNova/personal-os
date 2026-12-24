@@ -8,6 +8,7 @@ from app.models.dimensions import (
     LifeDimension,
 )
 from app.models.finance import FinanceAccount, FinanceTransaction
+from app.models.recurring_payment import RecurringPayment
 from app.models.fitness import WorkoutSession, WorkoutSet
 from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.goals import Goal, Milestone
@@ -31,6 +32,7 @@ __all__ = [
     "FoodItem",
     "FinanceAccount",
     "FinanceTransaction",
+    "RecurringPayment",
     "Goal",
     "Habit",
     "HabitGoalLink",

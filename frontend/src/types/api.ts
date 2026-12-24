@@ -423,7 +423,7 @@ export interface FinanceAccount {
 export interface FinanceTransaction {
   id: string; account_id: string; account_name: string; destination_account_id: string | null;
   destination_account_name: string | null; transaction_type: string; amount: string; category: string;
-  merchant: string | null; description: string | null; occurred_at: string; notes: string | null; created_at: string;
+  merchant: string | null; description: string | null; occurred_at: string; notes: string | null; recurring_payment_id: string | null; created_at: string;
 }
 export interface FinanceOverview {
   currency: string; month_income: string; month_spending: string; month_net: string; total_assets: string;

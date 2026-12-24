@@ -31,3 +31,4 @@ class FinanceTransaction(BaseTable, table=True):
     description: str | None = Field(default=None, max_length=240)
     occurred_at: datetime = Field(default_factory=lambda: datetime.now(UTC), index=True)
     notes: str | None = None
+    recurring_payment_id: uuid.UUID | None = Field(default=None, foreign_key="recurring_payments.id", ondelete="SET NULL", index=True)

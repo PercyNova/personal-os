@@ -22,6 +22,7 @@ from app.api.routes import (
     utils,
 )
 from app.api.routes import settings as settings_routes
+from app.api.routes import recurring_payments
 
 api_router = APIRouter()
 for router in (
@@ -36,6 +37,7 @@ for router in (
     habits.router,
     food.router,
     finance.router,
+    recurring_payments.router,
     fitness.router,
     health.router,
     journal.router,
