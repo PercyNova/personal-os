@@ -1,6 +1,8 @@
 from collections import defaultdict
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
+import uuid
 
 from sqlmodel import Session, select
 
@@ -10,7 +12,7 @@ ZERO = Decimal("0.00")
 ASSETS = {"bank", "cash", "savings"}
 LIABILITIES = {"credit_card", "loan"}
 
-def account_balances(accounts: list[FinanceAccount], transactions: list[FinanceTransaction]) -> dict:
+def account_balances(accounts: list[FinanceAccount], transactions: list[FinanceTransaction]) -> dict[uuid.UUID, Decimal]:
     balances = {a.id: a.opening_balance for a in accounts}
     by_id = {a.id: a for a in accounts}
     for tx in transactions:
@@ -34,18 +36,18 @@ def account_balances(accounts: list[FinanceAccount], transactions: list[FinanceT
             balances[source.id] += tx.amount if liability else -tx.amount
     return balances
 
-def load_finance_data(session: Session, user_id):
+def load_finance_data(session: Session, user_id: uuid.UUID) -> tuple[list[FinanceAccount], list[FinanceTransaction]]:
     accounts = session.exec(select(FinanceAccount).where(
         FinanceAccount.user_id == user_id, FinanceAccount.is_archived == False  # noqa: E712
     ).order_by(FinanceAccount.name)).all()
     transactions = session.exec(select(FinanceTransaction).where(FinanceTransaction.user_id == user_id)).all()
     return accounts, transactions
 
-def account_public(account: FinanceAccount, balance: Decimal):
+def account_public(account: FinanceAccount, balance: Decimal) -> dict[str, Any]:
     available = account.credit_limit - balance if account.account_type == "credit_card" and account.credit_limit is not None else None
     return {**account.model_dump(), "current_balance": balance, "available_credit": available}
 
-def monthly_summary(transactions: list[FinanceTransaction], now: datetime | None = None):
+def monthly_summary(transactions: list[FinanceTransaction], now: datetime | None = None) -> tuple[Decimal, Decimal, Decimal, int, list[dict[str, str | Decimal]]]:
     now = now or datetime.now(UTC)
     start = datetime(now.year, now.month, 1, tzinfo=UTC)
     income, spending, count = ZERO, ZERO, 0
