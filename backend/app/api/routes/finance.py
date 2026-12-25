@@ -6,8 +6,9 @@ from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep, commit, owned
 from app.models.finance import FinanceAccount, FinanceTransaction
+from app.models.recurring_payment import RecurringPayment
 from app.schemas.common import Page
-from app.schemas.finance import FinanceAccountCreate, FinanceAccountPublic, FinanceAccountUpdate, FinanceOverview, FinanceTransactionCreate, FinanceTransactionPublic, SpendingCategory
+from app.schemas.finance import FinanceAccountCreate, FinanceAccountPublic, FinanceAccountUpdate, FinanceOverview, FinanceTransactionCreate, FinanceTransactionPublic, FinanceTransactionUpdate, SpendingCategory
 from app.services import audit
 from app.services.finance import account_balances, account_public, load_finance_data, monthly_summary
 from app.services.recurring_payments import process_due_payments
@@ -29,7 +30,7 @@ def transaction_public(session: SessionDep, row: FinanceTransaction) -> FinanceT
 def list_accounts(session: SessionDep, current_user: CurrentUser) -> Page[FinanceAccountPublic]:
     accounts, transactions = load_finance_data(session, current_user.id)
     balances = account_balances(accounts, transactions)
-    rows = [FinanceAccountPublic(**account_public(account, balances[account.id])) for account in accounts]
+    rows = [FinanceAccountPublic(**account_public(account, balances[account.id])) for account in accounts if not account.is_archived]
     return Page(data=rows, count=len(rows))
 
 
@@ -49,6 +50,7 @@ def create_account(
         savings_goal=payload.savings_goal,
         target_amount=payload.target_amount,
         target_date=payload.target_date,
+        card_gradient=payload.card_gradient,
         credit_limit=payload.credit_limit,
         notes=payload.notes,
     )
@@ -81,6 +83,8 @@ def update_account(
         raise HTTPException(status_code=400, detail="Savings targets can only be set on savings accounts")
     if "savings_goal" in changes and changes["savings_goal"] is not None:
         changes["savings_goal"] = changes["savings_goal"].strip()
+    if "card_gradient" in changes and changes["card_gradient"] is not None and not changes["card_gradient"].strip():
+        raise HTTPException(status_code=400, detail="Choose a card finish")
     for key, value in changes.items():
         setattr(row, key, value)
     audit.record(
@@ -89,12 +93,47 @@ def update_account(
         entity_type="finance_account",
         entity_id=row.id,
         action="update",
-        payload={"fields": sorted(changes)},
+        payload={"before": {key: str(getattr(row, key)) for key in changes}, "after": {key: str(value) for key, value in changes.items()}},
     )
     commit(session, row)
     accounts, transactions = load_finance_data(session, current_user.id)
     balance = account_balances(accounts, transactions).get(row.id, row.opening_balance)
     return FinanceAccountPublic(**account_public(row, balance))
+
+
+
+@router.delete("/accounts/{account_id}")
+def delete_account(
+    account_id: uuid.UUID,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, str]:
+    row = owned(session, FinanceAccount, account_id, current_user)
+    transactions = session.exec(
+        select(FinanceTransaction).where(
+            (FinanceTransaction.account_id == row.id) | (FinanceTransaction.destination_account_id == row.id)
+        )
+    ).all()
+    recurring = session.exec(select(RecurringPayment).where(RecurringPayment.account_id == row.id)).all()
+    if transactions or recurring:
+        row.is_archived = True
+        audit.record(
+            session=session, user=current_user, entity_type="finance_account",
+            entity_id=row.id, action="archive",
+            payload={"name": row.name, "reason": "Account has linked transaction or recurring history"},
+        )
+        session.add(row)
+        session.commit()
+        return {"message": "Account archived to preserve linked financial history"}
+    audit.record(
+        session=session, user=current_user, entity_type="finance_account",
+        entity_id=row.id, action="delete",
+        payload={"name": row.name, "account_type": row.account_type},
+    )
+    session.delete(row)
+    session.commit()
+    return {"message": "Account deleted"}
 
 
 @router.get("/transactions", response_model=Page[FinanceTransactionPublic])
@@ -142,6 +181,61 @@ def create_transaction(
     return transaction_public(session, row)
 
 
+
+@router.patch("/transactions/{transaction_id}", response_model=FinanceTransactionPublic)
+def update_transaction(
+    transaction_id: uuid.UUID,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    payload: FinanceTransactionUpdate,
+) -> FinanceTransactionPublic:
+    row = owned(session, FinanceTransaction, transaction_id, current_user)
+    before = {
+        "account_id": str(row.account_id),
+        "destination_account_id": str(row.destination_account_id) if row.destination_account_id else None,
+        "transaction_type": row.transaction_type,
+        "amount": str(row.amount),
+        "category": row.category,
+        "merchant": row.merchant,
+        "description": row.description,
+        "occurred_at": row.occurred_at.isoformat(),
+        "notes": row.notes,
+    }
+    changes = payload.model_dump(exclude_unset=True)
+    source_id = changes.get("account_id", row.account_id)
+    destination_id = changes.get("destination_account_id", row.destination_account_id)
+    transaction_type = changes.get("transaction_type", row.transaction_type)
+    if source_id is None:
+        raise HTTPException(status_code=400, detail="Choose an account")
+    source = owned(session, FinanceAccount, source_id, current_user)
+    if source.is_archived:
+        raise HTTPException(status_code=400, detail="Archived accounts cannot be used")
+    if transaction_type == "transfer":
+        if destination_id is None or destination_id == source_id:
+            raise HTTPException(status_code=400, detail="Choose a different destination account for this transfer")
+        destination = owned(session, FinanceAccount, destination_id, current_user)
+        if destination.is_archived:
+            raise HTTPException(status_code=400, detail="Archived accounts cannot be used")
+    else:
+        if destination_id is not None:
+            raise HTTPException(status_code=400, detail="Only transfers can have a destination account")
+        changes["destination_account_id"] = None
+    if "category" in changes and changes["category"] is not None:
+        changes["category"] = changes["category"].strip().lower()
+    for key, value in changes.items():
+        setattr(row, key, value)
+    audit.record(
+        session=session, user=current_user, entity_type="finance_transaction",
+        entity_id=row.id, action="update",
+        payload={"before": before, "after": {key: str(value) for key, value in changes.items()}},
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return transaction_public(session, row)
+
+
 @router.delete("/transactions/{transaction_id}")
 def delete_transaction(
     transaction_id: uuid.UUID,
@@ -156,7 +250,7 @@ def delete_transaction(
         entity_type="finance_transaction",
         entity_id=row.id,
         action="delete",
-        payload={"transaction_type": row.transaction_type, "amount": str(row.amount)},
+        payload={"before": {"account_id": str(row.account_id), "destination_account_id": str(row.destination_account_id) if row.destination_account_id else None, "transaction_type": row.transaction_type, "amount": str(row.amount), "category": row.category, "merchant": row.merchant, "description": row.description, "occurred_at": row.occurred_at.isoformat(), "notes": row.notes}},
     )
     session.delete(row)
     session.commit()
