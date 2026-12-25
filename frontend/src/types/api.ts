@@ -418,6 +418,7 @@ export interface HealthOverview {
 export interface FinanceAccount {
   id: string; name: string; account_type: string; institution: string | null; currency: string;
   opening_balance: string; current_balance: string; credit_limit: string | null; available_credit: string | null;
+  savings_goal: string | null; target_amount: string | null; target_date: string | null;
   notes: string | null; is_archived: boolean; created_at: string;
 }
 export interface FinanceTransaction {
