@@ -122,7 +122,7 @@ def delete_account(
         audit.record(
             session=session, user=current_user, entity_type="finance_account",
             entity_id=row.id, action="archive",
-            payload={"name": row.name, "reason": "Account has linked transaction or recurring history"},
+            payload={"before": {"name": row.name, "account_type": row.account_type, "institution": row.institution, "opening_balance": str(row.opening_balance), "credit_limit": str(row.credit_limit) if row.credit_limit is not None else None, "card_gradient": row.card_gradient, "savings_goal": row.savings_goal, "target_amount": str(row.target_amount) if row.target_amount is not None else None, "target_date": row.target_date.isoformat() if row.target_date else None}, "reason": "Account has linked transaction or recurring history"},
         )
         session.add(row)
         session.commit()
@@ -130,7 +130,7 @@ def delete_account(
     audit.record(
         session=session, user=current_user, entity_type="finance_account",
         entity_id=row.id, action="delete",
-        payload={"name": row.name, "account_type": row.account_type},
+        payload={"before": {"name": row.name, "account_type": row.account_type, "institution": row.institution, "opening_balance": str(row.opening_balance), "credit_limit": str(row.credit_limit) if row.credit_limit is not None else None, "card_gradient": row.card_gradient, "savings_goal": row.savings_goal, "target_amount": str(row.target_amount) if row.target_amount is not None else None, "target_date": row.target_date.isoformat() if row.target_date else None}},
     )
     session.delete(row)
     session.commit()
@@ -251,7 +251,7 @@ def delete_transaction(
         entity_type="finance_transaction",
         entity_id=row.id,
         action="delete",
-        payload={"before": {"account_id": str(row.account_id), "destination_account_id": str(row.destination_account_id) if row.destination_account_id else None, "transaction_type": row.transaction_type, "amount": str(row.amount), "category": row.category, "merchant": row.merchant, "description": row.description, "occurred_at": row.occurred_at.isoformat(), "notes": row.notes}},
+        payload={"before": {"account_id": str(row.account_id), "destination_account_id": str(row.destination_account_id) if row.destination_account_id else None, "transaction_type": row.transaction_type, "amount": str(row.amount), "category": row.category, "merchant": row.merchant, "description": row.description, "occurred_at": row.occurred_at.isoformat(), "notes": row.notes, "recurring_payment_id": str(row.recurring_payment_id) if row.recurring_payment_id else None}},
     )
     session.delete(row)
     session.commit()
