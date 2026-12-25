@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -18,6 +18,17 @@ class FinanceAccountCreate(SQLModel):
     opening_balance: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
     credit_limit: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     notes: str | None = None
+    savings_goal: str | None = Field(default=None, max_length=160)
+    target_amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
+    target_date: date | None = None
+
+    @model_validator(mode="after")
+    def validate_savings_target(self):
+        if self.account_type != "savings" and any((self.savings_goal, self.target_amount, self.target_date)):
+            raise ValueError("Savings targets can only be set on savings accounts")
+        if bool(self.savings_goal) != (self.target_amount is not None):
+            raise ValueError("Enter both a savings goal and its target amount")
+        return self
 
     @model_validator(mode="after")
     def validate_credit_limit(self):
@@ -36,8 +47,26 @@ class FinanceAccountPublic(Schema):
     credit_limit: Decimal | None
     available_credit: Decimal | None
     notes: str | None
+    savings_goal: str | None
+    target_amount: Decimal | None
+    target_date: date | None
     is_archived: bool
     created_at: datetime
+
+class FinanceAccountUpdate(SQLModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    institution: str | None = Field(default=None, max_length=120)
+    savings_goal: str | None = Field(default=None, max_length=160)
+    target_amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
+    target_date: date | None = None
+
+    @model_validator(mode="after")
+    def validate_target_pair(self):
+        if self.savings_goal is not None and not self.savings_goal.strip():
+            raise ValueError("Savings goal cannot be empty")
+        if (self.savings_goal is None) != (self.target_amount is None):
+            raise ValueError("Enter both a savings goal and its target amount")
+        return self
 
 class FinanceTransactionCreate(SQLModel):
     account_id: uuid.UUID

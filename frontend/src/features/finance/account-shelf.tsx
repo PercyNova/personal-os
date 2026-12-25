@@ -65,6 +65,14 @@ export function Vessels({ accounts }: { accounts: FinanceAccount[] }) {
               <p className="text-muted-foreground truncate text-xs capitalize">{provider(a)}</p>
               <p className="font-serif text-2xl tabular-nums tracking-tight">{money(a.current_balance)}</p>
               <p className="text-muted-foreground text-xs">{held > 0 ? `${Math.round(share)}% of what you hold` : "Waiting to be filled"}</p>
+              {a.savings_goal && a.target_amount ? (
+                <div className="space-y-1.5 pt-2 text-left">
+                  <div className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-medium">{a.savings_goal}</span><span className="shrink-0 tabular-nums">{Math.round(percent(Number(a.current_balance), Number(a.target_amount)))}%</span></div>
+                  <Meter value={percent(Number(a.current_balance), Number(a.target_amount))} label={`${a.name} savings target progress`} />
+                  <p className="text-muted-foreground text-xs tabular-nums">{money(Math.max(0, Number(a.target_amount) - Number(a.current_balance)))} left of {money(a.target_amount)}</p>
+                  {a.target_date ? <p className="text-muted-foreground text-[11px]">Target · {new Date(a.target_date + "T12:00:00").toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</p> : null}
+                </div>
+              ) : null}
             </div>
           </li>
         )
