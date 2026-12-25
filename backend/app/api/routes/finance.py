@@ -7,7 +7,7 @@ from sqlmodel import select
 from app.api.deps import CurrentUser, SessionDep, commit, owned
 from app.models.finance import FinanceAccount, FinanceTransaction
 from app.schemas.common import Page
-from app.schemas.finance import FinanceAccountCreate, FinanceAccountPublic, FinanceOverview, FinanceTransactionCreate, FinanceTransactionPublic, SpendingCategory
+from app.schemas.finance import FinanceAccountCreate, FinanceAccountPublic, FinanceAccountUpdate, FinanceOverview, FinanceTransactionCreate, FinanceTransactionPublic, SpendingCategory
 from app.services import audit
 from app.services.finance import account_balances, account_public, load_finance_data, monthly_summary
 from app.services.recurring_payments import process_due_payments
@@ -46,6 +46,9 @@ def create_account(
         account_type=payload.account_type,
         institution=payload.institution,
         opening_balance=payload.opening_balance,
+        savings_goal=payload.savings_goal,
+        target_amount=payload.target_amount,
+        target_date=payload.target_date,
         credit_limit=payload.credit_limit,
         notes=payload.notes,
     )
