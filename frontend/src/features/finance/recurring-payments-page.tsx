@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
-import { Pause, Play, Plus, XCircle } from "lucide-react"
+import { Pause, Play, Plus, XCircle, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
@@ -39,6 +39,7 @@ export function FinanceRecurringPage() {
     onSuccess:()=>{toast.success("Recurring payment added");setName("");setAmount("");setMerchant("");setTerm("");refresh()},
     onError:e=>toast.error(errorMessage(e)),
   })
+  const remove = useMutation({mutationFn:async(id:string)=>api.delete(`/finance/recurring/${id}`),onSuccess:()=>{toast.success("Recurring payment deleted; audit history retained");refresh()},onError:e=>toast.error(errorMessage(e))})
   const update = useMutation({
     mutationFn:async({id,values}:{id:string;values:Record<string,unknown>})=>api.patch(`/finance/recurring/${id}`,values),
     onSuccess:()=>{toast.success("Recurring payment updated");refresh()},
@@ -77,28 +78,52 @@ export function FinanceRecurringPage() {
       </SectionCard>
       <div className="space-y-3 sm:space-y-4">
         <SectionCard title="Your recurring payments" description="Due payments are added to your transaction ledger automatically when Finance is opened.">
-          {payments.isLoading?<Loading rows={5}/>:payments.error?<ErrorState message={errorMessage(payments.error)} retry={()=>payments.refetch()}/>:rows.length?<div className="divide-y">{rows.map(row=><RecurringRow key={row.id} row={row} onUpdate={(values)=>update.mutate({id:row.id,values})}/>)}</div>:<EmptyState title="No recurring payments" description="Add subscriptions and instalments to see your monthly commitments."/>}
+          {payments.isLoading?<Loading rows={5}/>:payments.error?<ErrorState message={errorMessage(payments.error)} retry={()=>payments.refetch()}/>:rows.length?<div className="divide-y">{rows.map(row=><RecurringRow key={row.id} row={row} accounts={accountRows} onUpdate={(values)=>update.mutate({id:row.id,values})} onDelete={()=>{if(window.confirm(`Permanently delete ${row.name}? Its audit history will be retained, but the recurring schedule will be removed.`))remove.mutate(row.id)}}/>)}</div>:<EmptyState title="No recurring payments" description="Add subscriptions and instalments to see your monthly commitments."/>}
         </SectionCard>
-        {summary.data?.spending_by_category.length?<SectionCard title="Monthly commitments by category"><div className="space-y-3">{summary.data.spending_by_category.map(item=><div key={item.category} className="flex items-center justify-between gap-3 text-sm"><span className="capitalize">{item.category}</span><strong className="tabular-nums">{money(item.amount)}</strong></div>)}</div></SectionCard>:null}
+        {summary.data?.spending_by_category.length?<SectionCard title="Monthly commitments by category" description="Share of your active monthly recurring payments."><RecurringPie categories={summary.data.spending_by_category}/></SectionCard>:null}
       </div>
     </div>
   </div>
 }
 
-function RecurringRow({row,onUpdate}:{row:FinanceRecurringPayment;onUpdate:(values:Record<string,unknown>)=>void}) {
+function RecurringPie({categories}:{categories:{category:string;amount:string}[]}) {
+  const palette=["#8da69a","#c7a47d","#b5a8c8","#8ea8b8","#d1b6a8","#a8b69a","#c7c0a2","#9b9ba9"]
+  const total=categories.reduce((sum,item)=>sum+Number(item.amount),0)
+  let cursor=0
+  const stops=categories.map((item,index)=>{const start=cursor;cursor+=total>0?Number(item.amount)/total*100:0;return `${palette[index%palette.length]} ${start}% ${cursor}%`}).join(", ")
+  return <div className="grid gap-4 sm:grid-cols-[160px_1fr] sm:items-center">
+    <div className="mx-auto grid size-40 place-items-center rounded-full border border-white/50 shadow-inner" style={{backgroundImage:`conic-gradient(${stops})`}} role="img" aria-label="Pie chart of recurring payment categories">
+      <div className="grid size-24 place-items-center rounded-full border border-white/50 bg-card/90 text-center shadow-inner backdrop-blur"><span className="text-[10px] text-muted-foreground">Monthly total</span><strong className="text-sm tabular-nums">{money(total)}</strong></div>
+    </div>
+    <div className="space-y-2">{categories.map((item,index)=><div key={item.category} className="flex items-center justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2"><i className="size-2.5 shrink-0 rounded-full" style={{background:palette[index%palette.length]}}/><span className="truncate capitalize">{item.category}</span></span><strong className="tabular-nums">{money(item.amount)}</strong></div>)}</div>
+  </div>
+}
+
+function RecurringRow({row,accounts,onUpdate,onDelete}:{row:FinanceRecurringPayment;accounts:FinanceAccount[];onUpdate:(values:Record<string,unknown>)=>void;onDelete:()=>void}) {
   const [amount,setAmount] = useState(row.amount)
+  const [name,setName] = useState(row.name)
+  const [accountId,setAccountId] = useState(row.account_id)
+  const [category,setCategory] = useState(row.category)
+  const [editing,setEditing] = useState(false)
   const statusLabel = row.status.charAt(0).toUpperCase()+row.status.slice(1)
   return <div className="space-y-2 py-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{row.name}</p><p className="text-xs text-muted-foreground capitalize">{row.category} · {row.account_name} · {row.status}</p><p className="text-xs text-muted-foreground">Next: {new Date(row.next_due_date+"T12:00:00").toLocaleDateString("en-ZA")}{row.term_months? ` · ${row.occurrences_created}/${row.term_months} payments`:" · No end date"}</p></div>
       <strong className="text-sm tabular-nums">{money(row.amount)}<span className="font-normal text-muted-foreground"> / month</span></strong>
     </div>
+    {editing?<form className="glossy space-y-2 rounded-2xl p-3" onSubmit={e=>{e.preventDefault();if(!name.trim()||Number(amount)<=0||!accountId){toast.error("Enter a name, valid amount and account.");return}onUpdate({name:name.trim(),amount:Number(amount).toFixed(2),account_id:accountId,category:category.trim().toLowerCase()});setEditing(false)}}>
+      <div className="space-y-1"><Label>Name</Label><Input value={name} onChange={e=>setName(e.target.value)} required/></div>
+      <div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Monthly amount (R)</Label><Input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} required/></div><div className="space-y-1"><Label>Payment account</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{accounts.filter(a=>!a.is_archived).map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></div></div>
+      <div className="space-y-1"><Label>Category</Label><Input value={category} onChange={e=>setCategory(e.target.value)}/></div>
+      <div className="flex gap-2"><Button type="submit" size="sm">Save changes</Button><Button type="button" size="sm" variant="outline" onClick={()=>setEditing(false)}>Cancel</Button></div>
+    </form>:null}
     <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="outline" onClick={()=>setEditing(!editing)}><Pencil className="mr-1 size-3"/>Edit</Button>
       {row.status!=="cancelled"&&row.status!=="completed"?<>
-        <div className="flex items-center gap-1"><Input aria-label="Updated monthly amount" className="h-8 w-28" type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/><Button size="sm" variant="outline" disabled={Number(amount)<=0||amount===row.amount} onClick={()=>onUpdate({amount:Number(amount).toFixed(2)})}>Update amount</Button></div>
         {row.status==="active"?<Button size="sm" variant="ghost" onClick={()=>onUpdate({status:"paused"})}><Pause className="mr-1 size-3"/>Pause</Button>:<Button size="sm" variant="ghost" onClick={()=>onUpdate({status:"active"})}><Play className="mr-1 size-3"/>Resume</Button>}
         <Button size="sm" variant="ghost" className="text-destructive" onClick={()=>onUpdate({status:"cancelled"})}><XCircle className="mr-1 size-3"/>Cancel</Button>
       </>:<span className="text-xs text-muted-foreground">{statusLabel}</span>}
+      <Button size="sm" variant="ghost" className="text-destructive" onClick={onDelete}><Trash2 className="mr-1 size-3"/>Delete</Button>
     </div>
   </div>
 }
