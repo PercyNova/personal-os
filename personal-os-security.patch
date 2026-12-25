@@ -1,0 +1,636 @@
+diff --git a/.gitignore b/.gitignore
+index 0241b1c..61a3ff9 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -27,3 +27,8 @@ backups/
+ 
+ # Agent workspace memory
+ .openhands/
++
++# Never commit any env file variant
++.env*
++!.env.example
++!frontend/.env.example
+diff --git a/backend/app/api/deps.py b/backend/app/api/deps.py
+index 9f2bd16..f28b076 100644
+--- a/backend/app/api/deps.py
++++ b/backend/app/api/deps.py
+@@ -1,3 +1,4 @@
++import hmac
+ import uuid
+ from typing import Annotated, Any, TypeVar
+ 
+@@ -34,6 +35,11 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
+     user = session.get(User, token_data.sub)
+     if not user:
+         raise HTTPException(status_code=404, detail="User not found")
++    if not hmac.compare_digest(
++        str(payload.get("pv", "")),
++        security.password_fingerprint(user.hashed_password),
++    ):
++        raise HTTPException(status_code=401, detail="Session expired")
+     if not user.is_active:
+         raise HTTPException(status_code=400, detail="Inactive user")
+     return user
+diff --git a/backend/app/api/routes/auth.py b/backend/app/api/routes/auth.py
+index 3aeaa50..aa01aa4 100644
+--- a/backend/app/api/routes/auth.py
++++ b/backend/app/api/routes/auth.py
+@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
+ from fastapi.security import OAuth2PasswordRequestForm
+ 
+ from app.api.deps import CurrentUser, SessionDep
+-from app.core import security
++from app.core import rate_limit, security
+ from app.core.config import settings
+ from app.schemas.common import Message
+ from app.schemas.user import Token, UserPublic
+@@ -19,16 +19,22 @@ def login_access_token(
+     session: SessionDep,
+     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+ ) -> Token:
++    key = form_data.username.strip().lower()
++    rate_limit.check(key)
+     user = user_service.authenticate(
+         session=session, email=form_data.username, password=form_data.password
+     )
+     if not user:
++        rate_limit.record_failure(key)
+         raise HTTPException(status_code=400, detail="Incorrect email or password")
+     if not user.is_active:
+         raise HTTPException(status_code=400, detail="Inactive user")
++    rate_limit.reset(key)
+     expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+     return Token(
+-        access_token=security.create_access_token(user.id, expires_delta=expires)
++        access_token=security.create_access_token(
++            user.id, expires_delta=expires, password_hash=user.hashed_password
++        )
+     )
+ 
+ 
+diff --git a/backend/app/core/config.py b/backend/app/core/config.py
+index 99d7d6a..9eeec2b 100644
+--- a/backend/app/core/config.py
++++ b/backend/app/core/config.py
+@@ -17,7 +17,7 @@ class Settings(BaseSettings):
+     ENVIRONMENT: Literal["development", "test", "production"] = "development"
+ 
+     SECRET_KEY: str = "changethis"
+-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
++    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 12
+ 
+     FRONTEND_HOST: str = "http://localhost:5173"
+     # NoDecode keeps a comma-separated env value from being parsed as JSON.
+@@ -54,6 +54,15 @@ class Settings(BaseSettings):
+             return [origin.strip() for origin in value.split(",") if origin.strip()]
+         return value
+ 
++    @field_validator("DATABASE_URL")
++    @classmethod
++    def _use_psycopg(cls, value: str) -> str:
++        # Render supplies postgres:// or postgresql:// URLs.
++        for prefix in ("postgres://", "postgresql://"):
++            if value.startswith(prefix):
++                return "postgresql+psycopg://" + value[len(prefix) :]
++        return value
++
+     @computed_field  # type: ignore[prop-decorator]
+     @property
+     def ai_enabled(self) -> bool:
+@@ -78,5 +87,17 @@ class Settings(BaseSettings):
+         )
+         return self
+ 
++    @model_validator(mode="after")
++    def _enforce_production_rules(self) -> Self:
++        if self.ENVIRONMENT != "production":
++            return self
++        if len(self.SECRET_KEY) < 32:
++            raise ValueError("SECRET_KEY must be at least 32 characters")
++        if len(self.FIRST_SUPERUSER_PASSWORD) < 14:
++            raise ValueError("FIRST_SUPERUSER_PASSWORD must be at least 14 characters")
++        if any(not o.startswith("https://") for o in self.BACKEND_CORS_ORIGINS):
++            raise ValueError("BACKEND_CORS_ORIGINS must contain only https:// origins")
++        return self
++
+ 
+ settings = Settings()
+diff --git a/backend/app/core/rate_limit.py b/backend/app/core/rate_limit.py
+new file mode 100644
+index 0000000..663e826
+--- /dev/null
++++ b/backend/app/core/rate_limit.py
+@@ -0,0 +1,35 @@
++"""In-memory limit on failed logins (single-process deployment).
++
++Keyed by account, not IP: proxy headers can be spoofed.
++"""
++
++import time
++from collections import defaultdict
++
++from fastapi import HTTPException
++
++MAX_FAILURES = 10
++WINDOW_SECONDS = 15 * 60
++
++_failures: defaultdict[str, list[float]] = defaultdict(list)
++
++
++def check(key: str) -> None:
++    cutoff = time.monotonic() - WINDOW_SECONDS
++    _failures[key] = [t for t in _failures[key] if t > cutoff]
++    if len(_failures[key]) >= MAX_FAILURES:
++        raise HTTPException(
++            status_code=429,
++            detail="Too many failed attempts. Try again in 15 minutes.",
++            headers={"Retry-After": str(WINDOW_SECONDS)},
++        )
++    if len(_failures) > 1000:
++        _failures.clear()
++
++
++def record_failure(key: str) -> None:
++    _failures[key].append(time.monotonic())
++
++
++def reset(key: str) -> None:
++    _failures.pop(key, None)
+diff --git a/backend/app/core/security.py b/backend/app/core/security.py
+index c2113ba..55f2a1e 100644
+--- a/backend/app/core/security.py
++++ b/backend/app/core/security.py
+@@ -1,3 +1,4 @@
++import hmac
+ from datetime import UTC, datetime, timedelta
+ from typing import Any
+ 
+@@ -12,8 +13,21 @@ password_hash = PasswordHash((Argon2Hasher(),))
+ ALGORITHM = "HS256"
+ 
+ 
+-def create_access_token(subject: str | Any, expires_delta: timedelta) -> str:
+-    payload = {"exp": datetime.now(UTC) + expires_delta, "sub": str(subject)}
++def password_fingerprint(password_hash_value: str) -> str:
++    """Ties a token to the current password, so changing it signs out every device."""
++    return hmac.new(
++        settings.SECRET_KEY.encode(), password_hash_value.encode(), "sha256"
++    ).hexdigest()[:32]
++
++
++def create_access_token(
++    subject: str | Any, expires_delta: timedelta, password_hash: str
++) -> str:
++    payload = {
++        "exp": datetime.now(UTC) + expires_delta,
++        "sub": str(subject),
++        "pv": password_fingerprint(password_hash),
++    }
+     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
+ 
+ 
+diff --git a/backend/app/main.py b/backend/app/main.py
+index ac0df22..c979fa0 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -1,4 +1,4 @@
+-from fastapi import FastAPI
++from fastapi import FastAPI, Request
+ from fastapi.routing import APIRoute
+ from starlette.middleware.cors import CORSMiddleware
+ 
+@@ -13,18 +13,33 @@ def custom_generate_unique_id(route: APIRoute) -> str:
+ 
+ app = FastAPI(
+     title=settings.PROJECT_NAME,
+-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
++    # API docs are not published in production.
++    openapi_url=None
++    if settings.ENVIRONMENT == "production"
++    else f"{settings.API_V1_STR}/openapi.json",
+     generate_unique_id_function=custom_generate_unique_id,
+ )
+ 
+ app.add_middleware(
+     CORSMiddleware,
+     allow_origins=settings.BACKEND_CORS_ORIGINS,
+-    allow_credentials=True,
+-    allow_methods=["*"],
+-    allow_headers=["*"],
++    allow_credentials=False,
++    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
++    allow_headers=["Authorization", "Content-Type"],
+ )
+ 
++@app.middleware("http")
++async def security_headers(request: Request, call_next):
++    response = await call_next(request)
++    response.headers["X-Content-Type-Options"] = "nosniff"
++    response.headers["X-Frame-Options"] = "DENY"
++    response.headers["Referrer-Policy"] = "no-referrer"
++    response.headers["Cache-Control"] = "no-store"
++    if settings.ENVIRONMENT == "production":
++        response.headers["Strict-Transport-Security"] = "max-age=31536000"
++    return response
++
++
+ app.include_router(api_router, prefix=settings.API_V1_STR)
+ 
+ 
+diff --git a/backend/docker-entrypoint.sh b/backend/docker-entrypoint.sh
+index 44876bc..cdd0ee5 100644
+--- a/backend/docker-entrypoint.sh
++++ b/backend/docker-entrypoint.sh
+@@ -4,4 +4,4 @@ set -eu
+ alembic upgrade head
+ python -m app.initial_data
+ 
+-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
++exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --no-server-header
+diff --git a/backend/tests/test_ownership.py b/backend/tests/test_ownership.py
+index 3981341..4c12d3b 100644
+--- a/backend/tests/test_ownership.py
++++ b/backend/tests/test_ownership.py
+@@ -24,7 +24,9 @@ def test_one_account_cannot_read_another_accounts_goal(
+         ),
+     )
+     token = security.create_access_token(
+-        intruder.id, expires_delta=timedelta(minutes=5)
++        intruder.id,
++        expires_delta=timedelta(minutes=5),
++        password_hash=intruder.hashed_password,
+     )
+     headers = {"Authorization": f"Bearer {token}"}
+ 
+@@ -51,7 +53,9 @@ def test_habits_are_scoped_to_the_owner(client, token_headers, session):
+         ),
+     )
+     token = security.create_access_token(
+-        other.id, expires_delta=timedelta(minutes=5)
++        other.id,
++        expires_delta=timedelta(minutes=5),
++        password_hash=other.hashed_password,
+     )
+     response = client.get(
+         f"{settings.API_V1_STR}/habits/{habit['id']}",
+diff --git a/backend/tests/test_security_hardening.py b/backend/tests/test_security_hardening.py
+new file mode 100644
+index 0000000..1e0f079
+--- /dev/null
++++ b/backend/tests/test_security_hardening.py
+@@ -0,0 +1,27 @@
++import pytest
++
++from app.core import rate_limit
++from app.core.config import Settings
++
++
++def test_login_is_rate_limited() -> None:
++    for _ in range(rate_limit.MAX_FAILURES):
++        rate_limit.record_failure("x@example.com")
++    with pytest.raises(Exception, match="429"):
++        rate_limit.check("x@example.com")
++    rate_limit.reset("x@example.com")
++    rate_limit.check("x@example.com")
++
++
++def test_production_rejects_weak_secrets() -> None:
++    with pytest.raises(ValueError):
++        Settings(
++            ENVIRONMENT="production",
++            SECRET_KEY="short",
++            FIRST_SUPERUSER_PASSWORD="also-short",
++        )
++
++
++def test_render_database_url_is_normalised() -> None:
++    url = Settings(DATABASE_URL="postgresql://u:p@h/db").DATABASE_URL
++    assert url.startswith("postgresql+psycopg://")
+diff --git a/frontend/package-lock.json b/frontend/package-lock.json
+index c537975..a9ff32d 100644
+--- a/frontend/package-lock.json
++++ b/frontend/package-lock.json
+@@ -1938,9 +1938,6 @@
+         "arm"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1955,9 +1952,6 @@
+         "arm"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1972,9 +1966,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1989,9 +1980,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2006,9 +1994,6 @@
+         "loong64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2023,9 +2008,6 @@
+         "loong64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2040,9 +2022,6 @@
+         "ppc64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2057,9 +2036,6 @@
+         "ppc64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2074,9 +2050,6 @@
+         "riscv64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2091,9 +2064,6 @@
+         "riscv64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2108,9 +2078,6 @@
+         "s390x"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2125,9 +2092,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2142,9 +2106,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2368,9 +2329,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2388,9 +2346,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2408,9 +2363,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -2428,9 +2380,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -3110,15 +3059,14 @@
+       "license": "MIT"
+     },
+     "node_modules/axios": {
+-      "version": "1.21.1",
+-      "resolved": "https://registry.npmjs.org/axios/-/axios-1.21.1.tgz",
+-      "integrity": "sha512-6eI5Q/Y4u/Um9dDlsRoq5pY2rxnUTv+L4PpLitnbk/i4jb3MxLZ5CsN5Ih3IysbeRYK4pR+P7qfMsOQl9fwwFQ==",
++      "version": "1.23.0",
++      "resolved": "https://registry.npmjs.org/axios/-/axios-1.23.0.tgz",
++      "integrity": "sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==",
+       "license": "MIT",
+       "dependencies": {
+         "follow-redirects": "^1.16.2",
+         "form-data": "^4.0.6",
+-        "https-proxy-agent": "^5.0.1",
+-        "proxy-from-env": "^2.1.0"
++        "https-proxy-agent": "^5.0.1"
+       }
+     },
+     "node_modules/baseline-browser-mapping": {
+@@ -4272,9 +4220,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -4296,9 +4241,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -4320,9 +4262,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -4344,9 +4283,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -4670,15 +4606,6 @@
+       "integrity": "sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==",
+       "license": "MIT"
+     },
+-    "node_modules/proxy-from-env": {
+-      "version": "2.1.0",
+-      "resolved": "https://registry.npmjs.org/proxy-from-env/-/proxy-from-env-2.1.0.tgz",
+-      "integrity": "sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==",
+-      "license": "MIT",
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/punycode": {
+       "version": "2.3.1",
+       "resolved": "https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz",
+diff --git a/netlify.toml b/netlify.toml
+new file mode 100644
+index 0000000..1d10cf6
+--- /dev/null
++++ b/netlify.toml
+@@ -0,0 +1,30 @@
++[build]
++  base = "frontend"
++  command = "npm run build"
++  publish = "dist"
++
++[build.environment]
++  NODE_VERSION = "22"
++
++# Same-origin API proxy. Replace the host with your Render URL before deploying.
++[[redirects]]
++  from = "/api/*"
++  to = "https://REPLACE-ME.invalid/api/:splat"
++  status = 200
++  force = true
++
++[[redirects]]
++  from = "/*"
++  to = "/index.html"
++  status = 200
++
++[[headers]]
++  for = "/*"
++  [headers.values]
++    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
++    Strict-Transport-Security = "max-age=31536000"
++    X-Content-Type-Options = "nosniff"
++    X-Frame-Options = "DENY"
++    Referrer-Policy = "no-referrer"
++    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
++    X-Robots-Tag = "noindex, nofollow"
+diff --git a/render.yaml b/render.yaml
+new file mode 100644
+index 0000000..5b1e215
+--- /dev/null
++++ b/render.yaml
+@@ -0,0 +1,35 @@
++databases:
++  - name: personal-os-db
++    plan: basic-256mb # paid: free databases are deleted after they expire
++    ipAllowList: [] # private network only
++
++services:
++  - type: web
++    name: personal-os-api
++    runtime: docker
++    plan: free
++    rootDir: backend
++    dockerfilePath: ./Dockerfile
++    dockerContext: .
++    healthCheckPath: /health
++    envVars:
++      - key: ENVIRONMENT
++        value: production
++      - key: SECRET_KEY
++        generateValue: true
++      - key: DATABASE_URL
++        fromDatabase:
++          name: personal-os-db
++          property: connectionString
++      - key: FIRST_SUPERUSER
++        sync: false
++      - key: FIRST_SUPERUSER_PASSWORD
++        sync: false
++      - key: FRONTEND_HOST
++        sync: false
++      - key: BACKEND_CORS_ORIGINS
++        sync: false
++      - key: ALLOW_REGISTRATION
++        value: "false"
++      - key: AI_MODE
++        value: disabled

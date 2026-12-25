@@ -135,3 +135,16 @@ changes.
 cd C:\Users\USER\Documents\Coding\personal-os\frontend
 npm install
 npm run build
+
+
+cd C:\Users\USER\Documents\Coding\personal-os\backend
+
+$env:DATABASE_URL = "postgresql://neondb_owner:npg_gUeh3liN5nMx@ep-polished-cherry-bl7a0pq5-pooler.c-17.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+$env:ENVIRONMENT = "development"
+$env:SECRET_KEY = "U-1TSNet4LDGz-lvkmvwkEqe-QPZrKJJEKDCy0ZI_3y6_fTdtEWSaB0vXIyFHLrLV41ix9Syu3T_pPsrP_k35g"
+$env:FIRST_SUPERUSER = "cwengapercymkhabela@gmail.com"
+$env:FIRST_SUPERUSER_PASSWORD = "U-1TSNet4LDGz-lvkmvwkEqe-QPZrKJJEKDCy0ZI_3y6_fTdtEWSaB0vXIyFHLrLV41ix9Syu3T_pPsrP_k35g"
+
+uv run alembic upgrade head
+
+uv run python -m app.initial_data
