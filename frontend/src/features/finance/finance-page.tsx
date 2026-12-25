@@ -123,6 +123,10 @@ export function FinanceAccountsPage() {
   const updateAccount=useMutation({mutationFn:async()=>api.patch(`/finance/accounts/${editingAccount!.id}`,{name:editName.trim(),institution:editInstitution.trim()||null,card_gradient:editGradient}),onSuccess:()=>{toast.success("Account updated");setEditingAccount(null);qc.invalidateQueries({queryKey:["finance-accounts"]})},onError:e=>toast.error(errorMessage(e))})
   const deleteAccount=useMutation({mutationFn:async(id:string)=>api.delete(`/finance/accounts/${id}`),onSuccess:(response)=>{toast.success(response.data?.message??"Account removed");setEditingAccount(null);qc.invalidateQueries({queryKey:["finance-accounts"]});qc.invalidateQueries({queryKey:["finance-overview"]})},onError:e=>toast.error(errorMessage(e))})
   function startAccountEdit(a:FinanceAccount){setEditingAccount(a);setEditName(a.name);setEditInstitution(a.institution??"");setEditGradient(a.card_gradient||"mist")}
+  function confirmDeleteAccount(account: FinanceAccount) {
+    const message = "Delete " + account.name + "? If it has linked transactions or recurring payments, it will be archived to preserve financial history."
+    if (window.confirm(message)) deleteAccount.mutate(account.id)
+  }
   function submit(e:FormEvent){e.preventDefault();if(!name.trim()||Number(balance)<0||(type==="credit_card"&&limit&&Number(limit)<=0)||(type==="savings"&&((savingsGoal.trim()&&!targetAmount)||(!savingsGoal.trim()&&targetAmount)||(targetAmount&&Number(targetAmount)<=0)))){toast.error("Check the account details and savings target.");return}create.mutate()}
   const rows=accounts.data?.data??[]
   const assets=useMemo(()=>rows.filter(a=>["bank","cash","savings"].includes(a.account_type)),[rows])
@@ -148,7 +152,15 @@ export function FinanceAccountsPage() {
           <div className="space-y-2"><Label>Card gradient</Label><CardGradientPicker value={editGradient} onChange={setEditGradient}/></div>
           <div className="flex gap-2"><Button type="submit" disabled={updateAccount.isPending}>Save account</Button><Button type="button" variant="outline" onClick={()=>setEditingAccount(null)}>Cancel</Button></div>
         </form></SectionCard>:null}
-        <SectionCard title="All accounts" description="Scroll within this shelf to move between your bank, savings, credit and loan cards.">{accounts.isLoading?<Loading rows={4}/>:rows.length?<Vessels accounts={rows} onEdit={startAccountEdit} onDelete={a=>{if(window.confirm(`Delete ${a.name}? If it has linked transactions or recurring payments, it will be archived to preserve financial history.`))deleteAccount.mutate(a.id)}}/>:<EmptyState title="No accounts yet" description="Add a bank, cash, savings, credit card or loan to begin."/></SectionCard>
+        <SectionCard title="All accounts" description="Scroll within this shelf to move between your bank, savings, credit and loan cards.">
+          {accounts.isLoading ? (
+            <Loading rows={4} />
+          ) : rows.length ? (
+            <Vessels accounts={rows} onEdit={startAccountEdit} onDelete={confirmDeleteAccount} />
+          ) : (
+            <EmptyState title="No accounts yet" description="Add a bank, cash, savings, credit card or loan to begin." />
+          )}
+        </SectionCard>
       </div>
     </div>
   </Layout>
