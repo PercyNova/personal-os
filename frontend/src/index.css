@@ -253,6 +253,7 @@ body::before {
 :is(button[data-slot="button"], input[data-slot="input"], textarea[data-slot="textarea"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], nav[aria-label="Finance sections"]) {
   border-color: color-mix(in oklab, white 34%, var(--border));
   background-image: linear-gradient(155deg, color-mix(in oklab, white 24%, transparent), transparent 58%);
+  backdrop-filter: blur(14px) saturate(1.35);
   box-shadow: inset 0 1px 0 color-mix(in oklab, white 40%, transparent),
     0 5px 16px -14px color-mix(in oklab, black 45%, transparent);
 }
