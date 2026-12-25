@@ -94,6 +94,9 @@ def update_recurring_payment(
             raise HTTPException(status_code=400, detail="Archived accounts cannot be used")
     if row.status in {"completed", "cancelled"} and changes.get("status") == "active":
         raise HTTPException(status_code=400, detail="Completed or cancelled schedules cannot be restarted")
+    if "name" in changes and changes["name"] is not None:
+        changes["name"] = changes["name"].strip()
+    before = {"name": row.name, "account_id": str(row.account_id), "amount": str(row.amount), "category": row.category, "merchant": row.merchant, "status": row.status}
     for key, value in changes.items():
         if key == "category" and value is not None:
             value = value.strip().lower()
@@ -103,9 +106,36 @@ def update_recurring_payment(
     audit.record(
         session=session, user=current_user, entity_type="recurring_payment",
         entity_id=row.id, action="update",
-        payload={key: str(value) for key, value in changes.items()},
+        payload={"before": before, "after": {key: str(value) for key, value in changes.items()}},
     )
     session.add(row)
     session.commit()
     session.refresh(row)
     return public_row(session, row)
+
+
+
+@router.delete("/{payment_id}")
+def delete_recurring_payment(
+    payment_id: uuid.UUID,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, str]:
+    row = owned(session, RecurringPayment, payment_id, current_user)
+    audit.record(
+        session=session, user=current_user, entity_type="recurring_payment",
+        entity_id=row.id, action="delete",
+        payload={
+            "name": row.name,
+            "account_id": str(row.account_id),
+            "amount": str(row.amount),
+            "category": row.category,
+            "merchant": row.merchant,
+            "status": row.status,
+            "occurrences_created": row.occurrences_created,
+        },
+    )
+    session.delete(row)
+    session.commit()
+    return {"message": "Recurring payment deleted; its audit record was retained"}
