@@ -18,6 +18,7 @@ class FinanceAccount(BaseTable, table=True):
     savings_goal: str | None = Field(default=None, max_length=160)
     target_amount: Decimal | None = Field(default=None, sa_column=Column(Numeric(14, 2), nullable=True))
     target_date: date | None = None
+    card_gradient: str = Field(default="mist", max_length=40)
     credit_limit: Decimal | None = Field(default=None, sa_column=Column(Numeric(14, 2), nullable=True))
     notes: str | None = None
     is_archived: bool = False
