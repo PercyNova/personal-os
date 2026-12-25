@@ -148,8 +148,7 @@ export function FinanceAccountsPage() {
           <div className="space-y-2"><Label>Card gradient</Label><CardGradientPicker value={editGradient} onChange={setEditGradient}/></div>
           <div className="flex gap-2"><Button type="submit" disabled={updateAccount.isPending}>Save account</Button><Button type="button" variant="outline" onClick={()=>setEditingAccount(null)}>Cancel</Button></div>
         </form></SectionCard>:null}
-        <SectionCard title="Everyday and savings accounts">{accounts.isLoading?<Loading rows={3}/>:assets.length?<Vessels accounts={assets} onEdit={startAccountEdit} onDelete={a=>{if(window.confirm(`Delete ${a.name}? If it has linked transactions or recurring payments, it will be archived to preserve financial history.`))deleteAccount.mutate(a.id)}}/>:<EmptyState title="No asset accounts" description="Add a bank, cash or savings account to begin."/>}</SectionCard>
-        <SectionCard title="Credit cards and loans">{accounts.isLoading?<Loading rows={2}/>:debts.length?<Debts accounts={debts} onEdit={startAccountEdit} onDelete={a=>{if(window.confirm(`Delete ${a.name}? If it has linked transactions or recurring payments, it will be archived to preserve financial history.`))deleteAccount.mutate(a.id)}}/>:<EmptyState title="No debt accounts" description="Add your credit cards and loans to track balances."/>}</SectionCard>
+        <SectionCard title="All accounts" description="Scroll within this shelf to move between your bank, savings, credit and loan cards.">{accounts.isLoading?<Loading rows={4}/>:rows.length?<Vessels accounts={rows} onEdit={startAccountEdit} onDelete={a=>{if(window.confirm(`Delete ${a.name}? If it has linked transactions or recurring payments, it will be archived to preserve financial history.`))deleteAccount.mutate(a.id)}}/>:<EmptyState title="No accounts yet" description="Add a bank, cash, savings, credit card or loan to begin."/></SectionCard>
       </div>
     </div>
   </Layout>
