@@ -64,6 +64,39 @@ def create_account(
     return FinanceAccountPublic(**account_public(row, row.opening_balance))
 
 
+
+@router.patch("/accounts/{account_id}", response_model=FinanceAccountPublic)
+def update_account(
+    account_id: uuid.UUID,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    payload: FinanceAccountUpdate,
+) -> FinanceAccountPublic:
+    row = owned(session, FinanceAccount, account_id, current_user)
+    changes = payload.model_dump(exclude_unset=True)
+    if row.account_type != "savings" and any(
+        key in changes for key in ("savings_goal", "target_amount", "target_date")
+    ):
+        raise HTTPException(status_code=400, detail="Savings targets can only be set on savings accounts")
+    if "savings_goal" in changes and changes["savings_goal"] is not None:
+        changes["savings_goal"] = changes["savings_goal"].strip()
+    for key, value in changes.items():
+        setattr(row, key, value)
+    audit.record(
+        session=session,
+        user=current_user,
+        entity_type="finance_account",
+        entity_id=row.id,
+        action="update",
+        payload={"fields": sorted(changes)},
+    )
+    commit(session, row)
+    accounts, transactions = load_finance_data(session, current_user.id)
+    balance = account_balances(accounts, transactions).get(row.id, row.opening_balance)
+    return FinanceAccountPublic(**account_public(row, balance))
+
+
 @router.get("/transactions", response_model=Page[FinanceTransactionPublic])
 def list_transactions(
     session: SessionDep,
