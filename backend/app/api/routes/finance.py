@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -7,7 +8,7 @@ from sqlmodel import select
 from app.api.deps import CurrentUser, SessionDep, commit, owned
 from app.models.finance import FinanceAccount, FinanceTransaction
 from app.schemas.common import Page
-from app.schemas.finance import FinanceAccountCreate, FinanceAccountPublic, FinanceOverview, FinanceTransactionCreate, FinanceTransactionPublic, SpendingCategory
+from app.schemas.finance import FinanceAccountCreate, FinanceAccountPublic, FinanceOverview, SavingsPlan, SavingsRecord, FinanceTransactionCreate, FinanceTransactionPublic, SpendingCategory
 from app.services import audit
 from app.services.finance import account_balances, account_public, load_finance_data, monthly_summary
 from app.services.recurring_payments import process_due_payments
@@ -59,6 +60,54 @@ def create_account(
     )
     commit(session, row)
     return FinanceAccountPublic(**account_public(row, row.opening_balance))
+
+
+def _savings_account(session: SessionDep, account_id: uuid.UUID, user: CurrentUser) -> FinanceAccount:
+    account = owned(session, FinanceAccount, account_id, user)
+    if account.account_type != "savings" or account.is_archived:
+        raise HTTPException(status_code=400, detail="Choose an active savings account")
+    return account
+
+
+@router.put("/accounts/{account_id}/savings-plan", status_code=204)
+def save_savings_plan(account_id: uuid.UUID, payload: SavingsPlan, session: SessionDep, current_user: CurrentUser) -> None:
+    account = _savings_account(session, account_id, current_user)
+    recorded = (account.savings_plan or {}).get("recorded", [])
+    account.savings_plan = {**payload.model_dump(mode="json"), "recorded": recorded}
+    commit(session, account)
+
+
+@router.post("/accounts/{account_id}/savings-plan/record", status_code=204)
+def record_savings(account_id: uuid.UUID, payload: SavingsRecord, session: SessionDep, current_user: CurrentUser) -> None:
+    account = _savings_account(session, account_id, current_user)
+    # Lock the row so a double tap cannot record the same month twice.
+    session.refresh(account, with_for_update=True)
+    plan = account.savings_plan or {}
+    recorded = plan.get("recorded", [])
+    if payload.month != datetime.now(UTC).strftime("%Y-%m") or payload.month in recorded:
+        raise HTTPException(status_code=400, detail="Only the current month can be added, once")
+    amount = Decimal(str(plan.get("months", {}).get(payload.month, plan.get("monthly", 0))))
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="No amount is planned for this month")
+    source = account
+    if payload.from_account_id:
+        source = owned(session, FinanceAccount, payload.from_account_id, current_user)
+        if source.is_archived or source.id == account.id or source.account_type in ("credit_card", "loan"):
+            raise HTTPException(status_code=400, detail="Choose a bank, cash or other savings account")
+    row = FinanceTransaction(
+        user_id=current_user.id,
+        account_id=source.id,
+        destination_account_id=account.id if payload.from_account_id else None,
+        transaction_type="transfer" if payload.from_account_id else "income",
+        amount=amount,
+        category="savings",
+        description=plan.get("label") or "Savings plan",
+        occurred_at=datetime.now(UTC),
+    )
+    account.savings_plan = {**plan, "recorded": [*recorded, payload.month]}
+    session.add(account)
+    audit.record(session=session, user=current_user, entity_type="finance_transaction", entity_id=row.id, action="create", payload={"amount": str(amount)})
+    commit(session, row)
 
 
 @router.get("/transactions", response_model=Page[FinanceTransactionPublic])

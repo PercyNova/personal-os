@@ -1,3 +1,4 @@
+from typing import Annotated
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -25,7 +26,24 @@ class FinanceAccountCreate(SQLModel):
             raise ValueError("Opening card balance cannot exceed its credit limit")
         return self
 
+Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
+Month = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+
+
+class SavingsPlan(SQLModel):
+    label: str = Field(default="", max_length=80)
+    target: Money | None = None
+    monthly: Money = Decimal("0")
+    months: dict[Month, Money] = Field(default_factory=dict, max_length=600)
+
+
+class SavingsRecord(SQLModel):
+    month: Month
+    from_account_id: uuid.UUID | None = None
+
+
 class FinanceAccountPublic(Schema):
+    savings_plan: dict | None = None
     id: uuid.UUID
     name: str
     account_type: str

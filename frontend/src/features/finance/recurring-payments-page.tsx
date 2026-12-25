@@ -1,3 +1,4 @@
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -62,6 +63,20 @@ export function FinanceRecurringPage() {
       <StatCard label="Active payments" value={summary.data?.active_count??0} hint="Currently running"/>
       <StatCard label="Paused" value={summary.data?.paused_count??0} hint="Not counted in commitments"/>
     </div>
+    {summary.data?.spending_by_category.length ? (
+      <SectionCard title="Monthly commitment by category">
+        <div className="w-full" style={{ height: summary.data.spending_by_category.length * 38 + 30 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart layout="vertical" data={summary.data.spending_by_category.map(c=>({name:c.category.replace("_"," "),amount:Number(c.amount)}))} margin={{left:8,right:12}}>
+              <XAxis type="number" tick={{fontSize:11}}/>
+              <YAxis type="category" dataKey="name" width={96} tick={{fontSize:11}}/>
+              <Tooltip formatter={value=>[money(Number(value)),"Per month"]}/>
+              <Bar dataKey="amount" fill="var(--primary)" radius={[0,8,8,0]}/>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </SectionCard>
+    ) : null}
     <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[minmax(280px,.8fr)_minmax(0,1.5fr)]">
       <SectionCard title="Add recurring payment" description="Set the first payment date and choose a fixed term or no end date.">
         {accounts.isLoading?<Loading rows={3}/>:<form onSubmit={submit} className="space-y-3">
