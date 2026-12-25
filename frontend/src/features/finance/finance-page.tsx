@@ -5,7 +5,7 @@ import { Link, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
-import { BalanceStone, CardGradientPicker, Debts, Vessels } from "@/features/finance/account-shelf"
+import { BalanceStone, CardGradientPicker, Vessels } from "@/features/finance/account-shelf"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
