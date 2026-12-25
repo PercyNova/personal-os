@@ -1,3 +1,4 @@
+import hmac
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -12,8 +13,21 @@ password_hash = PasswordHash((Argon2Hasher(),))
 ALGORITHM = "HS256"
 
 
-def create_access_token(subject: str | Any, expires_delta: timedelta) -> str:
-    payload = {"exp": datetime.now(UTC) + expires_delta, "sub": str(subject)}
+def password_fingerprint(password_hash_value: str) -> str:
+    """Ties a token to the current password, so changing it signs out every device."""
+    return hmac.new(
+        settings.SECRET_KEY.encode(), password_hash_value.encode(), "sha256"
+    ).hexdigest()[:32]
+
+
+def create_access_token(
+    subject: str | Any, expires_delta: timedelta, password_hash: str
+) -> str:
+    payload = {
+        "exp": datetime.now(UTC) + expires_delta,
+        "sub": str(subject),
+        "pv": password_fingerprint(password_hash),
+    }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 

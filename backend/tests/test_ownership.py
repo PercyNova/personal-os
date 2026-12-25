@@ -24,7 +24,9 @@ def test_one_account_cannot_read_another_accounts_goal(
         ),
     )
     token = security.create_access_token(
-        intruder.id, expires_delta=timedelta(minutes=5)
+        intruder.id,
+        expires_delta=timedelta(minutes=5),
+        password_hash=intruder.hashed_password,
     )
     headers = {"Authorization": f"Bearer {token}"}
 
@@ -51,7 +53,9 @@ def test_habits_are_scoped_to_the_owner(client, token_headers, session):
         ),
     )
     token = security.create_access_token(
-        other.id, expires_delta=timedelta(minutes=5)
+        other.id,
+        expires_delta=timedelta(minutes=5),
+        password_hash=other.hashed_password,
     )
     response = client.get(
         f"{settings.API_V1_STR}/habits/{habit['id']}",

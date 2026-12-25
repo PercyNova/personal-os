@@ -27,3 +27,8 @@ backups/
 
 # Agent workspace memory
 .openhands/
+
+# Never commit any env file variant
+.env*
+!.env.example
+!frontend/.env.example

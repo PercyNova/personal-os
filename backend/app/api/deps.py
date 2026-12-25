@@ -1,3 +1,4 @@
+import hmac
 import uuid
 from typing import Annotated, Any, TypeVar
 
@@ -34,6 +35,11 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
     user = session.get(User, token_data.sub)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if not hmac.compare_digest(
+        str(payload.get("pv", "")),
+        security.password_fingerprint(user.hashed_password),
+    ):
+        raise HTTPException(status_code=401, detail="Session expired")
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
     return user

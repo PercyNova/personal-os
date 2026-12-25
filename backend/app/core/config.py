@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["development", "test", "production"] = "development"
 
     SECRET_KEY: str = "changethis"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 12
 
     FRONTEND_HOST: str = "http://localhost:5173"
     # NoDecode keeps a comma-separated env value from being parsed as JSON.
@@ -54,6 +54,15 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _use_psycopg(cls, value: str) -> str:
+        # Render supplies postgres:// or postgresql:// URLs.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
+        return value
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def ai_enabled(self) -> bool:
@@ -76,6 +85,18 @@ class Settings(BaseSettings):
         self._check_default_secret(
             "FIRST_SUPERUSER_PASSWORD", self.FIRST_SUPERUSER_PASSWORD
         )
+        return self
+
+    @model_validator(mode="after")
+    def _enforce_production_rules(self) -> Self:
+        if self.ENVIRONMENT != "production":
+            return self
+        if len(self.SECRET_KEY) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters")
+        if len(self.FIRST_SUPERUSER_PASSWORD) < 14:
+            raise ValueError("FIRST_SUPERUSER_PASSWORD must be at least 14 characters")
+        if any(not o.startswith("https://") for o in self.BACKEND_CORS_ORIGINS):
+            raise ValueError("BACKEND_CORS_ORIGINS must contain only https:// origins")
         return self
 
 
