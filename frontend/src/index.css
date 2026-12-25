@@ -247,3 +247,16 @@ body::before {
   box-shadow: inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
     0 14px 34px -24px color-mix(in oklab, black 70%, transparent);
 }
+
+
+/* Extend the same reflective finish to everyday controls and navigation. */
+:is(button[data-slot="button"], input[data-slot="input"], textarea[data-slot="textarea"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], nav[aria-label="Finance sections"]) {
+  border-color: color-mix(in oklab, white 34%, var(--border));
+  background-image: linear-gradient(155deg, color-mix(in oklab, white 24%, transparent), transparent 58%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 40%, transparent),
+    0 5px 16px -14px color-mix(in oklab, black 45%, transparent);
+}
+.dark :is(button[data-slot="button"], input[data-slot="input"], textarea[data-slot="textarea"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], nav[aria-label="Finance sections"]) {
+  background-image: linear-gradient(155deg, color-mix(in oklab, white 10%, transparent), transparent 58%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 16%, transparent);
+}
