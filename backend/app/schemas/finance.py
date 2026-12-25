@@ -21,6 +21,7 @@ class FinanceAccountCreate(SQLModel):
     savings_goal: str | None = Field(default=None, max_length=160)
     target_amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     target_date: date | None = None
+    card_gradient: str = Field(default="mist", max_length=40)
 
     @model_validator(mode="after")
     def validate_savings_target(self):
@@ -50,6 +51,7 @@ class FinanceAccountPublic(Schema):
     savings_goal: str | None
     target_amount: Decimal | None
     target_date: date | None
+    card_gradient: str
     is_archived: bool
     created_at: datetime
 
@@ -59,6 +61,7 @@ class FinanceAccountUpdate(SQLModel):
     savings_goal: str | None = Field(default=None, max_length=160)
     target_amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     target_date: date | None = None
+    card_gradient: str | None = Field(default=None, max_length=40)
 
     @model_validator(mode="after")
     def validate_target_pair(self):
@@ -88,6 +91,23 @@ class FinanceTransactionCreate(SQLModel):
                 raise ValueError("Source and destination accounts must be different")
         elif self.destination_account_id is not None:
             raise ValueError("Only transfers can have a destination account")
+        return self
+
+class FinanceTransactionUpdate(SQLModel):
+    account_id: uuid.UUID | None = None
+    destination_account_id: uuid.UUID | None = None
+    transaction_type: TransactionType | None = None
+    amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
+    category: str | None = Field(default=None, min_length=1, max_length=60)
+    merchant: str | None = Field(default=None, max_length=160)
+    description: str | None = Field(default=None, max_length=240)
+    occurred_at: datetime | None = None
+    notes: str | None = None
+
+    @model_validator(mode="after")
+    def require_change(self):
+        if not self.model_fields_set:
+            raise ValueError("Provide at least one field to update")
         return self
 
 class FinanceTransactionPublic(Schema):
