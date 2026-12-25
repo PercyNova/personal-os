@@ -133,7 +133,13 @@ def delete_recurring_payment(
             "category": row.category,
             "merchant": row.merchant,
             "status": row.status,
+            "start_date": row.start_date.isoformat(),
+            "next_due_date": row.next_due_date.isoformat(),
+            "end_date": row.end_date.isoformat() if row.end_date else None,
+            "term_months": row.term_months,
             "occurrences_created": row.occurrences_created,
+            "description": row.description,
+            "created_at": row.created_at.isoformat(),
         },
     )
     session.delete(row)
