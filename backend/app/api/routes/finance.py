@@ -85,6 +85,7 @@ def update_account(
         changes["savings_goal"] = changes["savings_goal"].strip()
     if "card_gradient" in changes and changes["card_gradient"] is not None and not changes["card_gradient"].strip():
         raise HTTPException(status_code=400, detail="Choose a card finish")
+    before = {key: str(getattr(row, key)) for key in changes}
     for key, value in changes.items():
         setattr(row, key, value)
     audit.record(
@@ -93,7 +94,7 @@ def update_account(
         entity_type="finance_account",
         entity_id=row.id,
         action="update",
-        payload={"before": {key: str(getattr(row, key)) for key in changes}, "after": {key: str(value) for key, value in changes.items()}},
+        payload={"before": before, "after": {key: str(value) for key, value in changes.items()}},
     )
     commit(session, row)
     accounts, transactions = load_finance_data(session, current_user.id)
