@@ -2,7 +2,6 @@ import { CreditCard, Landmark, Wallet, Pencil, Trash2 } from "lucide-react"
 import type { FinanceAccount } from "@/types/api"
 
 const money = (v: number | string) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" }).format(Number(v))
-const percent = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.max(0, (part / whole) * 100)) : 0)
 const provider = (a: FinanceAccount) => a.institution || a.account_type.replace("_", " ")
 
 export const CARD_GRADIENTS = [
