@@ -98,6 +98,16 @@ export function FinanceTransactionsPage() {
         </form>:<EmptyState title="Add an account first" description="Transactions need an account to update." action={<Button asChild><Link to="/finance/accounts">Create account</Link></Button>}/>}
       </SectionCard>
       <SectionCard title="Transaction history" description={`${transactions.data?.count??0} recorded transaction(s)`}>
+        {editingTx?<form className="glossy mb-4 space-y-3 rounded-2xl p-3" onSubmit={e=>{e.preventDefault();if(!editAccount||Number(editAmount)<=0||(editType==="transfer"&&!editDestination)){toast.error("Check the transaction details.");return}edit.mutate()}}>
+          <div className="flex items-center justify-between"><p className="font-medium">Edit transaction</p><button type="button" className="text-xs underline" onClick={()=>setEditingTx(null)}>Cancel</button></div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="space-y-1"><Label>Type</Label><Select value={editType} onValueChange={setEditType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="expense">Expense</SelectItem><SelectItem value="income">Income</SelectItem><SelectItem value="transfer">Transfer</SelectItem><SelectItem value="refund">Refund</SelectItem><SelectItem value="interest">Interest / fee</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1"><Label>Amount (R)</Label><Input type="number" min="0.01" step="0.01" value={editAmount} onChange={e=>setEditAmount(e.target.value)} required/></div>
+            <div className="space-y-1"><Label>Account</Label><Select value={editAccount} onValueChange={setEditAccount}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{accountsData.map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></div>
+            {editType==="transfer"?<div className="space-y-1"><Label>Destination</Label><Select value={editDestination} onValueChange={setEditDestination}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{accountsData.filter(a=>a.id!==editAccount).map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></div>:null}
+            <div className="space-y-1"><Label>Category</Label><Input value={editCategory} onChange={e=>setEditCategory(e.target.value)}/></div><div className="space-y-1"><Label>Merchant</Label><Input value={editMerchant} onChange={e=>setEditMerchant(e.target.value)}/></div><div className="space-y-1"><Label>Description</Label><Input value={editDescription} onChange={e=>setEditDescription(e.target.value)}/></div><div className="space-y-1"><Label>Date and time</Label><Input type="datetime-local" value={editDate} onChange={e=>setEditDate(e.target.value)} required/></div>
+          </div><Button type="submit" disabled={edit.isPending}>Save changes</Button>
+        </form>:null}
         {transactions.isLoading?<Loading rows={5}/>:transactions.error?<ErrorState message={errorMessage(transactions.error)} retry={()=>transactions.refetch()}/>:rows.length?<div className="divide-y">{rows.map(tx=><TransactionRow key={tx.id} tx={tx} onEdit={startEdit} onDelete={id=>{if(window.confirm("Delete this transaction? Its details will remain in the audit history."))remove.mutate(id)}}/>)}</div>:<EmptyState title="No transactions yet" description="Your activity will appear here once you start recording it."/>}
       </SectionCard>
     </div>
@@ -132,8 +142,14 @@ export function FinanceAccountsPage() {
         </form>
       </SectionCard></div>
       <div className="space-y-3 sm:space-y-4">
-        <SectionCard title="Everyday and savings accounts">{accounts.isLoading?<Loading rows={3}/>:assets.length?<Vessels accounts={assets}/>:<EmptyState title="No asset accounts" description="Add a bank, cash or savings account to begin."/>}</SectionCard>
-        <SectionCard title="Credit cards and loans">{accounts.isLoading?<Loading rows={2}/>:debts.length?<Debts accounts={debts}/>:<EmptyState title="No debt accounts" description="Add your credit cards and loans to track balances."/>}</SectionCard>
+        {editingAccount?<SectionCard title={`Edit ${editingAccount.name}`}><form className="space-y-3" onSubmit={e=>{e.preventDefault();if(!editName.trim()){toast.error("Enter an account name.");return}updateAccount.mutate()}}>
+          <div className="space-y-1.5"><Label>Account name</Label><Input value={editName} onChange={e=>setEditName(e.target.value)} required/></div>
+          <div className="space-y-1.5"><Label>Bank / provider</Label><Input value={editInstitution} onChange={e=>setEditInstitution(e.target.value)}/></div>
+          <div className="space-y-2"><Label>Card gradient</Label><CardGradientPicker value={editGradient} onChange={setEditGradient}/></div>
+          <div className="flex gap-2"><Button type="submit" disabled={updateAccount.isPending}>Save account</Button><Button type="button" variant="outline" onClick={()=>setEditingAccount(null)}>Cancel</Button></div>
+        </form></SectionCard>:null}
+        <SectionCard title="Everyday and savings accounts">{accounts.isLoading?<Loading rows={3}/>:assets.length?<Vessels accounts={assets} onEdit={startAccountEdit} onDelete={a=>{if(window.confirm(`Delete ${a.name}? If it has linked transactions or recurring payments, it will be archived to preserve financial history.`))deleteAccount.mutate(a.id)}}/>:<EmptyState title="No asset accounts" description="Add a bank, cash or savings account to begin."/>}</SectionCard>
+        <SectionCard title="Credit cards and loans">{accounts.isLoading?<Loading rows={2}/>:debts.length?<Debts accounts={debts} onEdit={startAccountEdit} onDelete={a=>{if(window.confirm(`Delete ${a.name}? If it has linked transactions or recurring payments, it will be archived to preserve financial history.`))deleteAccount.mutate(a.id)}}/>:<EmptyState title="No debt accounts" description="Add your credit cards and loans to track balances."/>}</SectionCard>
       </div>
     </div>
   </Layout>
