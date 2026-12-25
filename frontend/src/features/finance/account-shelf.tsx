@@ -72,7 +72,7 @@ function AccountGlass({ account: a, debt = false, onEdit, onDelete }: { account:
 
 function CardStack({ accounts, debt = false, onEdit, onDelete }: { accounts: FinanceAccount[]; debt?: boolean; onEdit?: (account: FinanceAccount) => void; onDelete?: (account: FinanceAccount) => void }) {
   if (!accounts.length) return null
-  return <div className="max-h-[390px] space-y-2 overflow-y-auto overscroll-contain rounded-2xl p-1 pr-2" aria-label={debt ? "Credit cards and loans" : "Everyday and savings accounts"}>
+  return <div className="max-h-[390px] space-y-2 overflow-y-auto overscroll-contain rounded-2xl p-1 pr-2" aria-label={debt ? "Credit cards and loans" : "All finance accounts"}>
     {accounts.map((account) => <AccountGlass key={account.id} account={account} debt={debt} onEdit={onEdit} onDelete={onDelete} />)}
   </div>
 }
