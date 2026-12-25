@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CreditCard, Landmark, Plus, Wallet } from "lucide-react"
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Plus } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
+import { BalanceStone, Debts, Vessels } from "@/features/finance/account-shelf"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -109,9 +110,10 @@ export function FinanceAccountsPage() {
   const assets=useMemo(()=>rows.filter(a=>["bank","cash","savings"].includes(a.account_type)),[rows])
   const debts=useMemo(()=>rows.filter(a=>["credit_card","loan"].includes(a.account_type)),[rows])
   return <Layout title="Accounts & debt" description="Set up your bank accounts, cash, savings, credit cards and loans.">
-    <div className="grid grid-cols-2 gap-2 sm:gap-3"><StatCard label="Asset accounts" value={assets.length} hint="Bank, savings and cash"/><StatCard label="Debt accounts" value={debts.length} hint="Credit cards and loans"/></div>
+    {accounts.isError?<ErrorState message={errorMessage(accounts.error)}/>:accounts.isLoading?<Loading rows={2}/>:<BalanceStone assets={assets} debts={debts}/>}
+    <Button asChild variant="outline" className="w-full xl:hidden"><a href="#add-account"><Plus className="size-4"/>Add account</a></Button>
     <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[minmax(280px,.8fr)_minmax(0,1.5fr)]">
-      <SectionCard title="Add account" description="Enter the balance as it stands when you start using Finance.">
+      <div id="add-account" className="order-last min-w-0 scroll-mt-20 xl:order-first"><SectionCard title="Add account" description="Enter the balance as it stands when you start using Finance.">
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1.5"><Label>Account name</Label><Input value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Main bank account" required/></div>
           <div className="space-y-1.5"><Label>Account type</Label><Select value={type} onValueChange={setType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{accountTypes.map(a=><SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent></Select></div>
@@ -120,16 +122,11 @@ export function FinanceAccountsPage() {
           {type==="credit_card"?<div className="space-y-1.5"><Label>Credit limit (R)</Label><Input type="number" min="0.01" step="0.01" value={limit} onChange={e=>setLimit(e.target.value)} placeholder="Optional"/></div>:null}
           <Button className="w-full" type="submit" disabled={create.isPending}><Plus className="mr-2 size-4"/>Add account</Button>
         </form>
-      </SectionCard>
+      </SectionCard></div>
       <div className="space-y-3 sm:space-y-4">
-        <SectionCard title="Everyday and savings accounts">{accounts.isLoading?<Loading rows={3}/>:assets.length?<div className="divide-y">{assets.map(a=><AccountRow key={a.id} account={a}/>)}</div>:<EmptyState title="No asset accounts" description="Add a bank, cash or savings account to begin."/>}</SectionCard>
-        <SectionCard title="Credit cards and loans">{accounts.isLoading?<Loading rows={2}/>:debts.length?<div className="divide-y">{debts.map(a=><AccountRow key={a.id} account={a}/>)}</div>:<EmptyState title="No debt accounts" description="Add your credit cards and loans to track balances."/>}</SectionCard>
+        <SectionCard title="Everyday and savings accounts">{accounts.isLoading?<Loading rows={3}/>:assets.length?<Vessels accounts={assets}/>:<EmptyState title="No asset accounts" description="Add a bank, cash or savings account to begin."/>}</SectionCard>
+        <SectionCard title="Credit cards and loans">{accounts.isLoading?<Loading rows={2}/>:debts.length?<Debts accounts={debts}/>:<EmptyState title="No debt accounts" description="Add your credit cards and loans to track balances."/>}</SectionCard>
       </div>
     </div>
   </Layout>
-}
-function AccountRow({account}:{account:FinanceAccount}) {
-  const debt=["credit_card","loan"].includes(account.account_type)
-  const icon=account.account_type==="credit_card"?<CreditCard className="size-4"/>:account.account_type==="bank"?<Landmark className="size-4"/>:<Wallet className="size-4"/>
-  return <div className="flex items-center gap-3 py-3"><div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">{icon}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{account.name}</p><p className="text-xs text-muted-foreground">{account.institution||accountTypes.find(x=>x.value===account.account_type)?.label}</p>{account.credit_limit?<p className="text-xs text-muted-foreground">Available credit: {money(account.available_credit??0)} of {money(account.credit_limit)}</p>:null}</div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{money(account.current_balance)}</p><p className="text-[10px] text-muted-foreground">{debt?"Outstanding":"Balance"}</p></div></div>
 }
