@@ -10,6 +10,7 @@ from app.schemas.common import Schema
 
 AccountType = Literal["bank", "cash", "savings", "credit_card", "loan"]
 TransactionType = Literal["income", "expense", "transfer", "refund", "interest"]
+CardGradient = Literal["mist", "sage", "moss", "olive", "sand", "clay", "terracotta", "rose", "mauve", "lilac", "blue", "ocean", "teal", "amber", "honey", "charcoal", "graphite", "plum", "cocoa", "forest"]
 
 class FinanceAccountCreate(SQLModel):
     name: str = Field(min_length=1, max_length=120)
@@ -21,7 +22,7 @@ class FinanceAccountCreate(SQLModel):
     savings_goal: str | None = Field(default=None, max_length=160)
     target_amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     target_date: date | None = None
-    card_gradient: str = Field(default="mist", max_length=40)
+    card_gradient: CardGradient = "mist"
 
     @model_validator(mode="after")
     def validate_savings_target(self):
@@ -61,7 +62,7 @@ class FinanceAccountUpdate(SQLModel):
     savings_goal: str | None = Field(default=None, max_length=160)
     target_amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     target_date: date | None = None
-    card_gradient: str | None = Field(default=None, max_length=40)
+    card_gradient: CardGradient | None = None
 
     @model_validator(mode="after")
     def validate_target_pair(self):
