@@ -45,6 +45,14 @@ def test_goal_and_milestone_lifecycle(client, token_headers):
     assert completed.status_code == 200
     assert completed.json()["completed_at"] is not None
 
+    # A goal with a numeric target can only be completed once it is reached.
+    progress = client.patch(
+        f"{settings.API_V1_STR}/goals/{goal['id']}",
+        headers=token_headers,
+        json={"current_value": 4},
+    )
+    assert progress.status_code == 200, progress.text
+
     done = client.post(
         f"{settings.API_V1_STR}/goals/{goal['id']}/complete",
         headers=token_headers,
