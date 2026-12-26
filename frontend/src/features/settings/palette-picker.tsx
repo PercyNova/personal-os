@@ -8,6 +8,8 @@ const HUES: Record<Palette, [number, number]> = {
   stone: [240, 230],
   hearth: [45, 62],
   moss: [165, 125],
+  sakura: [15, 10],
+  indigo: [265, 260],
 }
 
 export function PalettePicker() {

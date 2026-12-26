@@ -22,6 +22,7 @@ class RecurringPaymentCreate(SQLModel):
     term_months: int | None = Field(default=None, ge=1, le=600)
 
 class RecurringPaymentUpdate(SQLModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
     amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     category: str | None = Field(default=None, min_length=1, max_length=60)
     merchant: str | None = Field(default=None, max_length=160)

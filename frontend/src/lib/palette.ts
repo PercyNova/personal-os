@@ -5,6 +5,8 @@ export const PALETTES = [
   { id: "stone", name: "Stone & Mist" },
   { id: "hearth", name: "Evening Hearth" },
   { id: "moss", name: "Midnight Moss" },
+  { id: "sakura", name: "Sakura Kiln" },
+  { id: "indigo", name: "Indigo Dusk" },
 ] as const
 
 export type Palette = (typeof PALETTES)[number]["id"]

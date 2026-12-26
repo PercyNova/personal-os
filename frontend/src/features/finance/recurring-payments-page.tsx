@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
-import { Pause, Play, Plus, XCircle } from "lucide-react"
+import { Pause, Play, Plus, XCircle, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState, ErrorState, Loading, PageHeader, SectionCard, StatCard } from "@/components/common"
@@ -39,6 +39,7 @@ export function FinanceRecurringPage() {
     onSuccess:()=>{toast.success("Recurring payment added");setName("");setAmount("");setMerchant("");setTerm("");refresh()},
     onError:e=>toast.error(errorMessage(e)),
   })
+  const remove = useMutation({mutationFn:async(id:string)=>api.delete(`/finance/recurring/${id}`),onSuccess:()=>{toast.success("Recurring payment deleted; audit history retained");refresh()},onError:e=>toast.error(errorMessage(e))})
   const update = useMutation({
     mutationFn:async({id,values}:{id:string;values:Record<string,unknown>})=>api.patch(`/finance/recurring/${id}`,values),
     onSuccess:()=>{toast.success("Recurring payment updated");refresh()},
@@ -62,6 +63,11 @@ export function FinanceRecurringPage() {
       <StatCard label="Active payments" value={summary.data?.active_count??0} hint="Currently running"/>
       <StatCard label="Paused" value={summary.data?.paused_count??0} hint="Not counted in commitments"/>
     </div>
+    {summary.data?.spending_by_category.length ? (
+      <SectionCard title="Monthly commitments by category" description="Share of your active monthly recurring payments.">
+        <RecurringChart categories={summary.data.spending_by_category}/>
+      </SectionCard>
+    ) : null}
     <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[minmax(280px,.8fr)_minmax(0,1.5fr)]">
       <SectionCard title="Add recurring payment" description="Set the first payment date and choose a fixed term or no end date.">
         {accounts.isLoading?<Loading rows={3}/>:<form onSubmit={submit} className="space-y-3">
@@ -77,28 +83,55 @@ export function FinanceRecurringPage() {
       </SectionCard>
       <div className="space-y-3 sm:space-y-4">
         <SectionCard title="Your recurring payments" description="Due payments are added to your transaction ledger automatically when Finance is opened.">
-          {payments.isLoading?<Loading rows={5}/>:payments.error?<ErrorState message={errorMessage(payments.error)} retry={()=>payments.refetch()}/>:rows.length?<div className="divide-y">{rows.map(row=><RecurringRow key={row.id} row={row} onUpdate={(values)=>update.mutate({id:row.id,values})}/>)}</div>:<EmptyState title="No recurring payments" description="Add subscriptions and instalments to see your monthly commitments."/>}
+          {payments.isLoading?<Loading rows={5}/>:payments.error?<ErrorState message={errorMessage(payments.error)} retry={()=>payments.refetch()}/>:rows.length?<div className="divide-y">{rows.map(row=><RecurringRow key={row.id} row={row} accounts={accountRows} onUpdate={(values)=>update.mutate({id:row.id,values})} onDelete={()=>{if(window.confirm(`Permanently delete ${row.name}? Its audit history will be retained. Any transactions already generated from it will remain in your ledger.`))remove.mutate(row.id)}}/>)}</div>:<EmptyState title="No recurring payments" description="Add subscriptions and instalments to see your monthly commitments."/>}
         </SectionCard>
-        {summary.data?.spending_by_category.length?<SectionCard title="Monthly commitments by category"><div className="space-y-3">{summary.data.spending_by_category.map(item=><div key={item.category} className="flex items-center justify-between gap-3 text-sm"><span className="capitalize">{item.category}</span><strong className="tabular-nums">{money(item.amount)}</strong></div>)}</div></SectionCard>:null}
       </div>
     </div>
   </div>
 }
 
-function RecurringRow({row,onUpdate}:{row:FinanceRecurringPayment;onUpdate:(values:Record<string,unknown>)=>void}) {
+function RecurringChart({categories}:{categories:{category:string;amount:string}[]}) {
+  const color=(index:number)=>`var(--chart-${index%5+1})`
+  const total=categories.reduce((sum,item)=>sum+Number(item.amount),0)
+  const largest=Math.max(...categories.map(item=>Number(item.amount)),1)
+  let cursor=0
+  const stops=categories.map((item,index)=>{const start=cursor;cursor+=total>0?Number(item.amount)/total*100:0;return `${color(index)} ${start}% ${cursor}%`}).join(", ")
+  return <div className="grid gap-5 sm:grid-cols-[176px_1fr] sm:items-center">
+    <div className="mx-auto grid size-44 place-items-center rounded-full shadow-inner" style={{backgroundImage:`conic-gradient(${stops})`}} role="img" aria-label="Pie chart of recurring payment categories">
+      <div className="bg-card grid size-28 place-content-center rounded-full text-center shadow-inner"><span className="text-muted-foreground text-[10px]">Monthly total</span><strong className="text-sm tabular-nums">{money(total)}</strong></div>
+    </div>
+    <ul className="min-w-0 space-y-3">{categories.map((item,index)=><li key={item.category} className="space-y-1 text-sm">
+      <div className="flex justify-between gap-3"><span className="truncate capitalize">{item.category.replace(/_/g," ")}</span><span className="shrink-0 tabular-nums"><strong>{money(item.amount)}</strong> <span className="text-muted-foreground text-xs">{total>0?Math.round(Number(item.amount)/total*100):0}%</span></span></div>
+      <div aria-hidden className="bg-foreground/10 h-2.5 overflow-hidden rounded-full"><div className="h-full rounded-full" style={{width:`${Number(item.amount)/largest*100}%`,background:color(index)}}/></div>
+    </li>)}</ul>
+  </div>
+}
+
+function RecurringRow({row,accounts,onUpdate,onDelete}:{row:FinanceRecurringPayment;accounts:FinanceAccount[];onUpdate:(values:Record<string,unknown>)=>void;onDelete:()=>void}) {
   const [amount,setAmount] = useState(row.amount)
+  const [name,setName] = useState(row.name)
+  const [accountId,setAccountId] = useState(row.account_id)
+  const [category,setCategory] = useState(row.category)
+  const [editing,setEditing] = useState(false)
   const statusLabel = row.status.charAt(0).toUpperCase()+row.status.slice(1)
   return <div className="space-y-2 py-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{row.name}</p><p className="text-xs text-muted-foreground capitalize">{row.category} · {row.account_name} · {row.status}</p><p className="text-xs text-muted-foreground">Next: {new Date(row.next_due_date+"T12:00:00").toLocaleDateString("en-ZA")}{row.term_months? ` · ${row.occurrences_created}/${row.term_months} payments`:" · No end date"}</p></div>
       <strong className="text-sm tabular-nums">{money(row.amount)}<span className="font-normal text-muted-foreground"> / month</span></strong>
     </div>
+    {editing?<form className="glossy space-y-2 rounded-2xl p-3" onSubmit={e=>{e.preventDefault();if(!name.trim()||Number(amount)<=0||!accountId){toast.error("Enter a name, valid amount and account.");return}onUpdate({name:name.trim(),amount:Number(amount).toFixed(2),account_id:accountId,category:category.trim().toLowerCase()});setEditing(false)}}>
+      <div className="space-y-1"><Label>Name</Label><Input value={name} onChange={e=>setName(e.target.value)} required/></div>
+      <div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Monthly amount (R)</Label><Input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} required/></div><div className="space-y-1"><Label>Payment account</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{accounts.filter(a=>!a.is_archived).map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></div></div>
+      <div className="space-y-1"><Label>Category</Label><Input value={category} onChange={e=>setCategory(e.target.value)}/></div>
+      <div className="flex gap-2"><Button type="submit" size="sm">Save changes</Button><Button type="button" size="sm" variant="outline" onClick={()=>setEditing(false)}>Cancel</Button></div>
+    </form>:null}
     <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="outline" onClick={()=>setEditing(!editing)}><Pencil className="mr-1 size-3"/>Edit</Button>
       {row.status!=="cancelled"&&row.status!=="completed"?<>
-        <div className="flex items-center gap-1"><Input aria-label="Updated monthly amount" className="h-8 w-28" type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/><Button size="sm" variant="outline" disabled={Number(amount)<=0||amount===row.amount} onClick={()=>onUpdate({amount:Number(amount).toFixed(2)})}>Update amount</Button></div>
         {row.status==="active"?<Button size="sm" variant="ghost" onClick={()=>onUpdate({status:"paused"})}><Pause className="mr-1 size-3"/>Pause</Button>:<Button size="sm" variant="ghost" onClick={()=>onUpdate({status:"active"})}><Play className="mr-1 size-3"/>Resume</Button>}
         <Button size="sm" variant="ghost" className="text-destructive" onClick={()=>onUpdate({status:"cancelled"})}><XCircle className="mr-1 size-3"/>Cancel</Button>
       </>:<span className="text-xs text-muted-foreground">{statusLabel}</span>}
+      <Button size="sm" variant="ghost" className="text-destructive" onClick={onDelete}><Trash2 className="mr-1 size-3"/>Delete</Button>
     </div>
   </div>
 }
