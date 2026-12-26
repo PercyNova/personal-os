@@ -1,4 +1,3 @@
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -65,17 +64,8 @@ export function FinanceRecurringPage() {
       <StatCard label="Paused" value={summary.data?.paused_count??0} hint="Not counted in commitments"/>
     </div>
     {summary.data?.spending_by_category.length ? (
-      <SectionCard title="Monthly commitment by category">
-        <div className="w-full" style={{ height: summary.data.spending_by_category.length * 38 + 30 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart layout="vertical" data={summary.data.spending_by_category.map(c=>({name:c.category.replace("_"," "),amount:Number(c.amount)}))} margin={{left:8,right:12}}>
-              <XAxis type="number" tick={{fontSize:11}}/>
-              <YAxis type="category" dataKey="name" width={96} tick={{fontSize:11}}/>
-              <Tooltip formatter={value=>[money(Number(value)),"Per month"]}/>
-              <Bar dataKey="amount" fill="var(--primary)" radius={[0,8,8,0]}/>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <SectionCard title="Monthly commitments by category" description="Share of your active monthly recurring payments.">
+        <RecurringChart categories={summary.data.spending_by_category}/>
       </SectionCard>
     ) : null}
     <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[minmax(280px,.8fr)_minmax(0,1.5fr)]">
@@ -95,22 +85,25 @@ export function FinanceRecurringPage() {
         <SectionCard title="Your recurring payments" description="Due payments are added to your transaction ledger automatically when Finance is opened.">
           {payments.isLoading?<Loading rows={5}/>:payments.error?<ErrorState message={errorMessage(payments.error)} retry={()=>payments.refetch()}/>:rows.length?<div className="divide-y">{rows.map(row=><RecurringRow key={row.id} row={row} accounts={accountRows} onUpdate={(values)=>update.mutate({id:row.id,values})} onDelete={()=>{if(window.confirm(`Permanently delete ${row.name}? Its audit history will be retained. Any transactions already generated from it will remain in your ledger.`))remove.mutate(row.id)}}/>)}</div>:<EmptyState title="No recurring payments" description="Add subscriptions and instalments to see your monthly commitments."/>}
         </SectionCard>
-        {summary.data?.spending_by_category.length?<SectionCard title="Monthly commitments by category" description="Share of your active monthly recurring payments."><RecurringPie categories={summary.data.spending_by_category}/></SectionCard>:null}
       </div>
     </div>
   </div>
 }
 
-function RecurringPie({categories}:{categories:{category:string;amount:string}[]}) {
-  const palette=["#8da69a","#c7a47d","#b5a8c8","#8ea8b8","#d1b6a8","#a8b69a","#c7c0a2","#9b9ba9"]
+function RecurringChart({categories}:{categories:{category:string;amount:string}[]}) {
+  const color=(index:number)=>`var(--chart-${index%5+1})`
   const total=categories.reduce((sum,item)=>sum+Number(item.amount),0)
+  const largest=Math.max(...categories.map(item=>Number(item.amount)),1)
   let cursor=0
-  const stops=categories.map((item,index)=>{const start=cursor;cursor+=total>0?Number(item.amount)/total*100:0;return `${palette[index%palette.length]} ${start}% ${cursor}%`}).join(", ")
-  return <div className="grid gap-4 sm:grid-cols-[160px_1fr] sm:items-center">
-    <div className="mx-auto grid size-40 place-items-center rounded-full border border-white/50 shadow-inner" style={{backgroundImage:`conic-gradient(${stops})`}} role="img" aria-label="Pie chart of recurring payment categories">
-      <div className="grid size-24 place-items-center rounded-full border border-white/50 bg-card/90 text-center shadow-inner backdrop-blur"><span className="text-[10px] text-muted-foreground">Monthly total</span><strong className="text-sm tabular-nums">{money(total)}</strong></div>
+  const stops=categories.map((item,index)=>{const start=cursor;cursor+=total>0?Number(item.amount)/total*100:0;return `${color(index)} ${start}% ${cursor}%`}).join(", ")
+  return <div className="grid gap-5 sm:grid-cols-[176px_1fr] sm:items-center">
+    <div className="mx-auto grid size-44 place-items-center rounded-full shadow-inner" style={{backgroundImage:`conic-gradient(${stops})`}} role="img" aria-label="Pie chart of recurring payment categories">
+      <div className="bg-card grid size-28 place-content-center rounded-full text-center shadow-inner"><span className="text-muted-foreground text-[10px]">Monthly total</span><strong className="text-sm tabular-nums">{money(total)}</strong></div>
     </div>
-    <div className="space-y-2">{categories.map((item,index)=><div key={item.category} className="flex items-center justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2"><i className="size-2.5 shrink-0 rounded-full" style={{background:palette[index%palette.length]}}/><span className="truncate capitalize">{item.category}</span></span><strong className="tabular-nums">{money(item.amount)}</strong></div>)}</div>
+    <ul className="min-w-0 space-y-3">{categories.map((item,index)=><li key={item.category} className="space-y-1 text-sm">
+      <div className="flex justify-between gap-3"><span className="truncate capitalize">{item.category.replace(/_/g," ")}</span><span className="shrink-0 tabular-nums"><strong>{money(item.amount)}</strong> <span className="text-muted-foreground text-xs">{total>0?Math.round(Number(item.amount)/total*100):0}%</span></span></div>
+      <div aria-hidden className="bg-foreground/10 h-2.5 overflow-hidden rounded-full"><div className="h-full rounded-full" style={{width:`${Number(item.amount)/largest*100}%`,background:color(index)}}/></div>
+    </li>)}</ul>
   </div>
 }
 
