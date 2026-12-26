@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap");
 
 @custom-variant dark (&:is(.dark *));
 
@@ -127,6 +128,8 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: "DM Sans", sans-serif;
+    font-variant-numeric: tabular-nums;
     font-feature-settings: "cv11", "ss01";
   }
   button,
@@ -146,9 +149,8 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
-  h1,
-  h2 {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  h1, h2, h3, .display-text {
+    font-family: "Lora", serif;
   }
 }
 
@@ -227,4 +229,55 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 main :is([data-slot="tabs-list"], [data-slot="accordion-item"], [data-slot="table-container"], nav.border, .border.rounded-lg, .border.rounded-xl, .border.rounded-2xl):not([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"]) {
   background-color: color-mix(in oklab, var(--card) 84%, transparent);
   backdrop-filter: blur(14px) saturate(1.3);
+}
+
+
+/* Glossy finish: a reflective surface, independent of the selected hue. */
+:root {
+  --font-body: "DM Sans", sans-serif;
+  --font-display: "Lora", serif;
+}
+.glossy {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, white 32%, var(--border));
+  background-color: color-mix(in oklab, var(--card) 82%, transparent);
+  background-image:
+    linear-gradient(155deg, color-mix(in oklab, white 48%, transparent) 0%, color-mix(in oklab, white 12%, transparent) 24%, transparent 48%),
+    linear-gradient(25deg, transparent 55%, color-mix(in oklab, white 12%, transparent));
+  backdrop-filter: blur(20px) saturate(1.55);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 62%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--foreground) 5%, transparent),
+    0 14px 34px -24px color-mix(in oklab, black 48%, transparent);
+}
+.glossy::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42%;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in oklab, white 20%, transparent), transparent);
+  opacity: .65;
+}
+.dark .glossy {
+  border-color: color-mix(in oklab, white 18%, var(--border));
+  background-image: linear-gradient(155deg, color-mix(in oklab, white 16%, transparent), transparent 48%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
+    0 14px 34px -24px color-mix(in oklab, black 70%, transparent);
+}
+
+
+/* Extend the same reflective finish to everyday controls and navigation. */
+:is(button[data-slot="button"], input[data-slot="input"], textarea[data-slot="textarea"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], nav[aria-label="Finance sections"]) {
+  border-color: color-mix(in oklab, white 34%, var(--border));
+  background-image: linear-gradient(155deg, color-mix(in oklab, white 24%, transparent), transparent 58%);
+  backdrop-filter: blur(14px) saturate(1.35);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 40%, transparent),
+    0 5px 16px -14px color-mix(in oklab, black 45%, transparent);
+}
+.dark :is(button[data-slot="button"], input[data-slot="input"], textarea[data-slot="textarea"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], nav[aria-label="Finance sections"]) {
+  background-image: linear-gradient(155deg, color-mix(in oklab, white 10%, transparent), transparent 58%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 16%, transparent);
 }
