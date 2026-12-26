@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Column, Numeric
+from sqlalchemy import Column, JSON, Numeric
 from sqlmodel import Field
 
 from app.models.base import BaseTable
@@ -22,6 +22,7 @@ class FinanceAccount(BaseTable, table=True):
     credit_limit: Decimal | None = Field(default=None, sa_column=Column(Numeric(14, 2), nullable=True))
     notes: str | None = None
     is_archived: bool = False
+    savings_plan: dict | None = Field(default=None, sa_column=Column(JSON, nullable=True))
 
 class FinanceTransaction(BaseTable, table=True):
     __tablename__ = "finance_transactions"

@@ -1,4 +1,6 @@
 import { CreditCard, Landmark, Wallet, Pencil, Trash2 } from "lucide-react"
+import type { ReactNode } from "react"
+import { SavingsDialog } from "@/features/finance/savings-dialog"
 import type { FinanceAccount } from "@/types/api"
 
 const money = (v: number | string) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" }).format(Number(v))
@@ -41,40 +43,89 @@ function Meter({ value, label }: { value: number; label: string }) {
 }
 
 export function BalanceStone({ assets, debts }: { assets: FinanceAccount[]; debts: FinanceAccount[] }) {
-  const held = assets.reduce((sum, a) => sum + Number(a.current_balance), 0)
-  const owed = debts.reduce((sum, a) => sum + Number(a.current_balance), 0)
-  const fmt = (v: number) => money(v)
-  return <section aria-label="Balance summary" className="glossy relative rounded-[2rem_1rem_2rem_1rem] p-4">
-    <p className="text-xs text-muted-foreground">Net position</p><p className="display-text text-3xl tabular-nums">{fmt(held - owed)}</p>
-    <div aria-hidden className="my-3 flex h-2.5 gap-1"><span className="rounded-full bg-[var(--success)]" style={{ flexGrow: Math.max(held, 0), minWidth: ".75rem" }} /><span className="rounded-full bg-primary" style={{ flexGrow: Math.max(owed, 0), minWidth: ".75rem" }} /></div>
-    <div className="flex flex-wrap justify-between gap-2 text-sm"><p><span className="text-muted-foreground">Held in {assets.length} </span><strong>{fmt(held)}</strong></p><p><span className="text-muted-foreground">Owed on {debts.length} </span><strong>{fmt(owed)}</strong></p></div>
-  </section>
+  const held = total(assets), owed = total(debts)
+  return (
+    <section aria-label="Balance summary" className="glass rounded-[2rem_1rem_2rem_1rem] border p-4">
+      <p className="text-muted-foreground text-xs">Net position</p>
+      <p className="font-serif text-3xl tabular-nums">{money(held - owed)}</p>
+      <div aria-hidden className="my-3 flex h-3 gap-1">
+        <span className="rounded-full bg-[var(--success)]" style={{ flexGrow: Math.max(held, 0), minWidth: "0.75rem" }} />
+        <span className="bg-primary rounded-full" style={{ flexGrow: Math.max(owed, 0), minWidth: "0.75rem" }} />
+      </div>
+      <div className="flex flex-wrap justify-between gap-2 text-sm">
+        <p><span className="text-muted-foreground">Held in {assets.length} </span><strong className="tabular-nums">{money(held)}</strong></p>
+        <p><span className="text-muted-foreground">Owed on {debts.length} </span><strong className="tabular-nums">{money(owed)}</strong></p>
+      </div>
+    </section>
+  )
 }
 
-function AccountGlass({ account: a, debt = false, onEdit, onDelete }: { account: FinanceAccount; debt?: boolean; onEdit?: (account: FinanceAccount) => void; onDelete?: (account: FinanceAccount) => void }) {
+/** Everyday and savings money, shown as ceramic vessels. */
+export function Vessels({ accounts }: { accounts: FinanceAccount[] }) {
+  const held = total(accounts)
+  return (
+    <ul className="grid gap-3 min-[420px]:grid-cols-2">
+      {accounts.map((a) => {
+        const share = percent(Number(a.current_balance), held)
+        const Icon = a.account_type === "bank" ? Landmark : Wallet
+        return (
+          <li key={a.id} className="relative min-w-0 overflow-hidden rounded-[1rem_1rem_2.5rem_2.5rem] border p-4 text-center">
+            <span aria-hidden className="absolute inset-x-0 bottom-0 rounded-t-[50%_0.75rem]" style={{ height: `${12 + share * 0.5}%`, background: tint("--chart-3", 22) }} />
+            <div className="relative space-y-1">
+              <Icon aria-hidden className="text-primary mx-auto size-5" />
+              <p className="truncate font-medium">{a.name}</p>
+              <p className="text-muted-foreground truncate text-xs capitalize">{provider(a)}</p>
+              <p className="font-serif text-xl tabular-nums">{money(a.current_balance)}</p>
+              <p className="text-muted-foreground text-xs">{held > 0 ? `${Math.round(share)}% of what you hold` : "Waiting to be filled"}</p>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function CardFace({ account: a }: { account: FinanceAccount }) {
   const limit = Number(a.credit_limit ?? 0)
-  const used = limit > 0 ? Math.min(100, Math.max(0, Number(a.current_balance) / limit * 100)) : 0
-  const paid = Number(a.opening_balance) > 0 ? Math.min(100, Math.max(0, (Number(a.opening_balance) - Number(a.current_balance)) / Number(a.opening_balance) * 100)) : 0
-  const isDebt = debt || ["credit_card", "loan"].includes(a.account_type)
-  const Icon = isDebt ? CreditCard : a.account_type === "bank" ? Landmark : Wallet
-  const gradient = CARD_GRADIENTS.find((g) => g.id === a.card_gradient) ?? CARD_GRADIENTS[0]
-  return <article className="glossy relative min-w-0 rounded-[1.5rem_1rem_1.8rem_1rem] p-4 text-foreground shadow-sm" style={{ backgroundImage: `${gradient.css}, linear-gradient(155deg,rgba(255,255,255,.35),transparent 55%)` }}>
-    <div className="relative flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-white/50 bg-white/30 shadow-sm backdrop-blur-md"><Icon className="size-5 text-slate-700" aria-hidden /></span><div className="min-w-0 flex-1"><p className="truncate font-semibold text-slate-800">{a.name}</p><p className="truncate text-xs capitalize text-slate-600">{provider(a)}</p></div><span className="shrink-0 rounded-full border border-white/50 bg-white/30 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-slate-700">{a.account_type.replace("_", " ")}</span></div>
-    <div className="relative mt-3"><p className="display-text text-2xl tabular-nums tracking-tight text-slate-900">{money(a.current_balance)}</p>
-      {isDebt && a.account_type === "credit_card" && limit > 0 ? <div className="mt-2 space-y-1"><Meter value={used} label={`${a.name} credit used`} /><p className="text-xs text-slate-600">{Math.round(used)}% used · Available {money(a.available_credit ?? 0)}</p></div> : null}
-      {isDebt && a.account_type === "loan" ? <div className="mt-2 space-y-1"><Meter value={paid} label={`${a.name} repaid`} /><p className="text-xs text-slate-600">{Math.round(paid)}% repaid since added</p></div> : null}
-      {!isDebt && a.savings_goal && a.target_amount ? <div className="mt-2 space-y-1.5"><div className="flex justify-between gap-2 text-xs text-slate-700"><span className="truncate font-medium">{a.savings_goal}</span><span className="tabular-nums">{Math.round(Math.min(100, Number(a.current_balance) / Number(a.target_amount) * 100))}%</span></div><Meter value={Math.min(100, Number(a.current_balance) / Number(a.target_amount) * 100)} label={`${a.name} savings target progress`} /><p className="text-xs text-slate-600 tabular-nums">{money(Math.max(0, Number(a.target_amount) - Number(a.current_balance)))} remaining</p></div> : null}
-      {!isDebt && a.target_date ? <p className="mt-1 text-[11px] text-slate-600">Target date · {new Date(a.target_date + "T12:00:00").toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</p> : null}
-    </div>
-    {(onEdit || onDelete) ? <div className="relative mt-3 flex justify-end gap-2 border-t border-white/40 pt-2"><button type="button" onClick={() => onEdit?.(a)} className="inline-flex items-center gap-1 rounded-full border border-white/50 bg-white/30 px-3 py-1.5 text-xs text-slate-700"><Pencil className="size-3" />Edit</button><button type="button" onClick={() => onDelete?.(a)} className="inline-flex items-center gap-1 rounded-full border border-white/50 bg-white/30 px-3 py-1.5 text-xs text-red-700"><Trash2 className="size-3" />Delete</button></div> : null}
-  </article>
+  const used = percent(Number(a.current_balance), limit)
+  return (
+    <li className="space-y-3 rounded-2xl border p-4 md:col-span-2" style={{ background: `linear-gradient(135deg, ${tint("--primary", 30)}, ${tint("--chart-2", 12)})` }}>
+      <div className="flex justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{a.name}</p>
+          <p className="truncate text-xs capitalize">{provider(a)}</p>
+        </div>
+        <CreditCard aria-hidden className="size-5 shrink-0" />
+      </div>
+      <p className="font-serif text-2xl tabular-nums">{money(a.current_balance)} <span className="font-sans text-xs">outstanding</span></p>
+      {limit > 0 ? (
+        <>
+          <Meter value={used} label={`${a.name} credit used`} />
+          <p className="text-xs">{Math.round(used)}% used. Available {money(a.available_credit ?? 0)} of {money(limit)}</p>
+        </>
+      ) : null}
+    </li>
+  )
 }
 
-function CardStack({ accounts, debt = false, onEdit, onDelete }: { accounts: FinanceAccount[]; debt?: boolean; onEdit?: (account: FinanceAccount) => void; onDelete?: (account: FinanceAccount) => void }) {
-  if (!accounts.length) return null
-  return <div className="max-h-[390px] space-y-2 overflow-y-auto overscroll-contain rounded-2xl p-1 pr-2" aria-label={debt ? "Credit cards and loans" : "All finance accounts"}>
-    {accounts.map((account) => <AccountGlass key={account.id} account={account} debt={debt} onEdit={onEdit} onDelete={onDelete} />)}
-  </div>
+/** Cards look like cards; loans show how far they have been paid down. */
+export function Debts({ accounts }: { accounts: FinanceAccount[] }) {
+  return (
+    <ul className="grid gap-3 md:grid-cols-2">
+      {accounts.map((a) => {
+        if (a.account_type === "credit_card") return <CardFace key={a.id} account={a} />
+        const opening = Number(a.opening_balance)
+        const paid = percent(opening - Number(a.current_balance), opening)
+        return (
+          <li key={a.id} className="min-w-0 space-y-2 rounded-[1.75rem_1rem] border p-4">
+            <p className="truncate font-medium">{a.name}</p>
+            <p className="text-muted-foreground truncate text-xs capitalize">{provider(a)}</p>
+            <p className="font-serif text-xl tabular-nums">{money(a.current_balance)}</p>
+            <Meter value={paid} label={`${a.name} repaid`} />
+            <p className="text-muted-foreground text-xs">{Math.round(paid)}% repaid since you added it</p>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
-export function Vessels({ accounts, onEdit, onDelete }: { accounts: FinanceAccount[]; onEdit?: (account: FinanceAccount) => void; onDelete?: (account: FinanceAccount) => void }) { return <CardStack accounts={accounts} onEdit={onEdit} onDelete={onDelete} /> }
-export function Debts({ accounts, onEdit, onDelete }: { accounts: FinanceAccount[]; onEdit?: (account: FinanceAccount) => void; onDelete?: (account: FinanceAccount) => void }) { return <CardStack accounts={accounts} debt onEdit={onEdit} onDelete={onDelete} /> }
