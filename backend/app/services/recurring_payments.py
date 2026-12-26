@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime, time, UTC
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
 from sqlmodel import Session, select

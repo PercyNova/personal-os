@@ -6,8 +6,12 @@ from sqlmodel import select
 from app.api.deps import CurrentUser, SessionDep, commit
 from app.models import HealthMetric, HealthProfile, WorkoutSession
 from app.schemas.health import (
-    HealthMetricCreate, HealthMetricPublic, HealthOverview,
-    HealthProfilePublic, HealthProfileUpdate, WorkoutSummary,
+    HealthMetricCreate,
+    HealthMetricPublic,
+    HealthOverview,
+    HealthProfilePublic,
+    HealthProfileUpdate,
+    WorkoutSummary,
 )
 from app.services import audit
 

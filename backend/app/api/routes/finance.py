@@ -22,7 +22,12 @@ from app.schemas.finance import (
     SpendingCategory,
 )
 from app.services import audit
-from app.services.finance import account_balances, account_public, load_finance_data, monthly_summary
+from app.services.finance import (
+    account_balances,
+    account_public,
+    load_finance_data,
+    monthly_summary,
+)
 from app.services.recurring_payments import process_due_payments
 
 router = APIRouter(prefix="/finance", tags=["finance"])

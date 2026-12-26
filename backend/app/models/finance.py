@@ -2,10 +2,11 @@ import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Column, JSON, Numeric
+from sqlalchemy import JSON, Column, Numeric
 from sqlmodel import Field
 
 from app.models.base import BaseTable
+
 
 class FinanceAccount(BaseTable, table=True):
     __tablename__ = "finance_accounts"

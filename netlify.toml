@@ -9,7 +9,7 @@
 # Same-origin API proxy. Replace the host with your Render URL before deploying.
 [[redirects]]
   from = "/api/*"
-  to = "https://REPLACE-ME.invalid/api/:splat"
+  to = "https://personal-os-tdd5.onrender.com/api/:splat"
   status = 200
   force = true
 

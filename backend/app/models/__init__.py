@@ -9,7 +9,6 @@ from app.models.dimensions import (
 )
 from app.models.finance import FinanceAccount, FinanceTransaction
 from app.models.finance_budget import FinanceBudget
-from app.models.recurring_payment import RecurringPayment
 from app.models.fitness import WorkoutSession, WorkoutSet
 from app.models.food import FoodItem, Recipe, RecipeIngredient
 from app.models.goals import Goal, Milestone
@@ -19,6 +18,7 @@ from app.models.identity import IdentityAttribute, PersonalProfile, PersonalValu
 from app.models.journal import JournalEntry, JournalEntryDimension
 from app.models.knowledge import Resource, ResourceNote
 from app.models.projects import LifeProject, ProjectGoalLink, ProjectTask
+from app.models.recurring_payment import RecurringPayment
 from app.models.settings import UserSettings
 from app.models.user import User
 

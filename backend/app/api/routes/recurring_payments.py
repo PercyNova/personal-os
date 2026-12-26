@@ -14,7 +14,11 @@ from app.schemas.recurring_payment import (
     RecurringPaymentUpdate,
 )
 from app.services import audit
-from app.services.recurring_payments import add_month, process_due_payments, recurring_summary
+from app.services.recurring_payments import (
+    add_month,
+    process_due_payments,
+    recurring_summary,
+)
 
 router = APIRouter(prefix="/finance/recurring", tags=["finance"])
 

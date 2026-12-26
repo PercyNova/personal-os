@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -8,7 +8,11 @@ from sqlmodel import select
 from app.api.deps import CurrentUser, SessionDep, commit, owned
 from app.models.finance import FinanceTransaction
 from app.models.finance_budget import FinanceBudget
-from app.schemas.finance_budget import FinanceBudgetPublic, FinanceBudgetSummary, FinanceBudgetUpsert
+from app.schemas.finance_budget import (
+    FinanceBudgetPublic,
+    FinanceBudgetSummary,
+    FinanceBudgetUpsert,
+)
 from app.services import audit
 
 router = APIRouter(prefix="/finance/budgets", tags=["finance"])
@@ -23,13 +27,13 @@ def shift_month(value: date, offset: int) -> date:
 
 def month_spend(transactions: list[FinanceTransaction], category: str, start: date) -> Decimal:
     end = shift_month(start, 1)
-    start_dt = datetime(start.year, start.month, 1, tzinfo=timezone.utc)
-    end_dt = datetime(end.year, end.month, 1, tzinfo=timezone.utc)
+    start_dt = datetime(start.year, start.month, 1, tzinfo=UTC)
+    end_dt = datetime(end.year, end.month, 1, tzinfo=UTC)
     total = ZERO
     for tx in transactions:
         occurred = tx.occurred_at
         if occurred.tzinfo is None:
-            occurred = occurred.replace(tzinfo=timezone.utc)
+            occurred = occurred.replace(tzinfo=UTC)
         if not start_dt <= occurred < end_dt or tx.category != category:
             continue
         if tx.transaction_type in {"expense", "interest"}:

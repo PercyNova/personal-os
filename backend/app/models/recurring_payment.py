@@ -1,6 +1,6 @@
+import uuid
 from datetime import date
 from decimal import Decimal
-import uuid
 
 from sqlalchemy import Column, Numeric
 from sqlmodel import Field

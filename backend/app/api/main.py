@@ -17,13 +17,13 @@ from app.api.routes import (
     journal,
     profile,
     projects,
+    recurring_payments,
     resources,
     reviews,
     users,
     utils,
 )
 from app.api.routes import settings as settings_routes
-from app.api.routes import recurring_payments
 
 api_router = APIRouter()
 for router in (
