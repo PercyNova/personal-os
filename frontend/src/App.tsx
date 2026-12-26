@@ -13,6 +13,7 @@ import { FoodPage } from "@/features/food/food-page"
 import { FitnessPage } from "@/features/fitness/fitness-page"
 import { HealthOverviewPage } from "@/features/health/health-overview-page"
 import { JournalPage } from "@/features/journal/journal-page"
+import { CheckInsPage } from "@/features/check-ins/check-ins-page"
 import { CoachPage } from "@/features/coach/coach-page"
 import { ProgressPage } from "@/features/analytics/progress-page"
 import { ProjectsPage } from "@/features/projects/projects-page"
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/fitness" element={<Navigate to="/health/fitness" replace />} />
           <Route path="/food" element={<Navigate to="/health/food" replace />} />
           <Route path="/journal" element={<JournalPage />} />
+          <Route path="/check-ins" element={<CheckInsPage />} />
           <Route path="/coach" element={<CoachPage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/projects" element={<ProjectsPage />} />

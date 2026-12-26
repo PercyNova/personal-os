@@ -62,3 +62,32 @@ def test_habits_are_scoped_to_the_owner(client, token_headers, session):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 404
+
+
+def test_achievements_are_scoped_to_the_owner(client, token_headers, session):
+    api = f"{settings.API_V1_STR}/journal"
+    entry = client.post(
+        api,
+        headers=token_headers,
+        json={"entry_type": "achievement", "title": "Private", "entry_date": "2018-05-05"},
+    ).json()
+    other = user_service.create_user(
+        session=session,
+        user_create=UserCreate(
+            email="memories@example.org",
+            password="another-password-789",
+            full_name="Other",
+        ),
+    )
+    token = security.create_access_token(
+        other.id,
+        expires_delta=timedelta(minutes=5),
+        password_hash=other.hashed_password,
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+    url = f"{api}/{entry['id']}"
+    assert client.get(url, headers=headers).status_code == 404
+    assert client.patch(url, headers=headers, json={"title": "x"}).status_code == 404
+    assert client.delete(url, headers=headers).status_code == 404
+    listed = client.get(f"{api}/achievements", headers=headers).json()
+    assert listed["count"] == 0

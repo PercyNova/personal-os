@@ -8,6 +8,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   Layers,
+  CalendarHeart,
   NotebookPen,
   Repeat2,
   Settings,
@@ -40,6 +41,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Goals", url: "/goals", icon: Target, pageKey: "goals" },
       { title: "Habits", url: "/habits", icon: Repeat2, pageKey: "habits" },
       { title: "Journal", url: "/journal", icon: NotebookPen, pageKey: "journal" },
+      { title: "Check-ins", url: "/check-ins", icon: CalendarHeart, pageKey: "check-ins" },
     ],
   },
   {

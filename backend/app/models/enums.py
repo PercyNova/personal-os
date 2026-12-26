@@ -47,6 +47,7 @@ class EntryType(StrEnum):
     DECISION = "decision"
     IDEA = "idea"
     LESSON = "lesson"
+    MONTHLY_REFLECTION = "monthly_reflection"
 
 
 class ProjectStatus(StrEnum):
