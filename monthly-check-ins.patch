@@ -1,0 +1,647 @@
+diff --git a/backend/app/api/routes/journal.py b/backend/app/api/routes/journal.py
+index 9fa310c..fe27ecc 100644
+--- a/backend/app/api/routes/journal.py
++++ b/backend/app/api/routes/journal.py
+@@ -1,17 +1,18 @@
+ import uuid
+ from datetime import date
+ 
+-from fastapi import APIRouter
++from fastapi import APIRouter, HTTPException
+ from sqlmodel import select
+ 
+ from app.api.deps import CurrentUser, SessionDep, owned
+-from app.models import JournalEntry, JournalEntryDimension
++from app.models import JournalEntry, JournalEntryDimension, LifeDimension, User
+ from app.models.enums import EntryType
+ from app.schemas.common import Message, Page
+ from app.schemas.journal import (
+     JournalEntryCreate,
+     JournalEntryPublic,
+     JournalEntryUpdate,
++    MonthlyReflection,
+ )
+ from app.services import audit
+ 
+@@ -33,6 +34,95 @@ def _public(session: SessionDep, entry: JournalEntry) -> JournalEntryPublic:
+     return item
+ 
+ 
++def _check_dimensions(session: SessionDep, ids: list[uuid.UUID]) -> list[uuid.UUID]:
++    unique = list(dict.fromkeys(ids))
++    if unique:
++        found = session.exec(select(LifeDimension.id).where(LifeDimension.id.in_(unique))).all()
++        if len(found) != len(unique):
++            raise HTTPException(status_code=422, detail="Unknown life dimension")
++    return unique
++
++
++def _month_start(month: str) -> date:
++    try:
++        return date.fromisoformat(f"{month}-01")
++    except ValueError as error:
++        raise HTTPException(status_code=422, detail="Month must be YYYY-MM") from error
++
++
++def _reflection(session: SessionDep, user_id: uuid.UUID, start: date) -> JournalEntry | None:
++    return session.exec(
++        select(JournalEntry).where(
++            JournalEntry.user_id == user_id,
++            JournalEntry.entry_type == EntryType.MONTHLY_REFLECTION,
++            JournalEntry.entry_date == start,
++        )
++    ).first()
++
++
++@router.get("/achievements", response_model=Page[JournalEntryPublic])
++def list_achievements(
++    session: SessionDep,
++    current_user: CurrentUser,
++    start: date | None = None,
++    end: date | None = None,
++) -> Page[JournalEntryPublic]:
++    statement = select(JournalEntry).where(
++        JournalEntry.user_id == current_user.id,
++        JournalEntry.entry_type == EntryType.ACHIEVEMENT,
++    )
++    if start:
++        statement = statement.where(JournalEntry.entry_date >= start)
++    if end:
++        statement = statement.where(JournalEntry.entry_date <= end)
++    rows = session.exec(
++        statement.order_by(JournalEntry.entry_date, JournalEntry.created_at)
++    ).all()
++    # One query for all the dimension links, not one per entry.
++    links: dict[uuid.UUID, list[uuid.UUID]] = {}
++    for link in session.exec(
++        select(JournalEntryDimension).where(
++            JournalEntryDimension.entry_id.in_([row.id for row in rows])
++        )
++    ):
++        links.setdefault(link.entry_id, []).append(link.dimension_id)
++    data = []
++    for row in rows:
++        item = JournalEntryPublic.model_validate(row)
++        item.dimension_ids = links.get(row.id, [])
++        data.append(item)
++    return Page(data=data, count=len(data))
++
++
++@router.get("/reflections/{month}")
++def read_reflection(month: str, session: SessionDep, current_user: CurrentUser) -> dict:
++    row = _reflection(session, current_user.id, _month_start(month))
++    return {"responses": (row.prompt_responses or {}) if row else {}}
++
++
++@router.put("/reflections/{month}")
++def save_reflection(
++    month: str, payload: MonthlyReflection, session: SessionDep, current_user: CurrentUser
++) -> dict:
++    start = _month_start(month)
++    # Lock the user row so two saves cannot create two reflections for one month.
++    session.exec(select(User).where(User.id == current_user.id).with_for_update()).one()
++    row = _reflection(session, current_user.id, start) or JournalEntry(
++        user_id=current_user.id,
++        entry_date=start,
++        entry_type=EntryType.MONTHLY_REFLECTION,
++        content="",
++    )
++    row.prompt_responses = {k: v.strip() for k, v in payload.responses.items() if v.strip()}
++    session.add(row)
++    audit.record(
++        session=session, user=current_user, entity_type="journal_entry",
++        entity_id=row.id, action="update", payload={"entry_type": row.entry_type},
++    )
++    session.commit()
++    return {"responses": row.prompt_responses}
++
++
+ def _sync_dimensions(
+     session: SessionDep, entry: JournalEntry, dimension_ids: list[uuid.UUID]
+ ) -> None:
+@@ -64,6 +154,8 @@ def list_entries(
+     statement = select(JournalEntry).where(JournalEntry.user_id == current_user.id)
+     if entry_type:
+         statement = statement.where(JournalEntry.entry_type == entry_type)
++    else:
++        statement = statement.where(JournalEntry.entry_type != EntryType.MONTHLY_REFLECTION)
+     if start:
+         statement = statement.where(JournalEntry.entry_date >= start)
+     if end:
+@@ -78,11 +170,12 @@ def list_entries(
+ def create_entry(
+     *, session: SessionDep, current_user: CurrentUser, payload: JournalEntryCreate
+ ) -> JournalEntryPublic:
++    dimension_ids = _check_dimensions(session, payload.dimension_ids)
+     data = payload.model_dump(exclude={"dimension_ids"})
+     entry = JournalEntry(user_id=current_user.id, **data)
+     session.add(entry)
+     session.flush()
+-    for dimension_id in payload.dimension_ids:
++    for dimension_id in dimension_ids:
+         session.add(
+             JournalEntryDimension(entry_id=entry.id, dimension_id=dimension_id)
+         )
+@@ -117,11 +210,24 @@ def update_entry(
+     entry = owned(session, JournalEntry, entry_id, current_user)
+     data = payload.model_dump(exclude_unset=True)
+     dimension_ids = data.pop("dimension_ids", None)
++    # Explicit nulls must not wipe required columns.
++    for key in ("entry_date", "entry_type", "content", "ai_processing_allowed"):
++        if key in data and data[key] is None:
++            del data[key]
+     for key, value in data.items():
+         setattr(entry, key, value)
++    if entry.entry_type == EntryType.ACHIEVEMENT:
++        if not (entry.title or "").strip():
++            raise HTTPException(status_code=422, detail="An achievement needs a title")
++    elif entry.entry_type != EntryType.MONTHLY_REFLECTION and not entry.content:
++        raise HTTPException(status_code=422, detail="Content is required")
+     if dimension_ids is not None:
+-        _sync_dimensions(session, entry, dimension_ids)
++        _sync_dimensions(session, entry, _check_dimensions(session, dimension_ids))
+     session.add(entry)
++    audit.record(
++        session=session, user=current_user, entity_type="journal_entry",
++        entity_id=entry.id, action="update", payload={"fields": sorted(data)},
++    )
+     session.commit()
+     session.refresh(entry)
+     return _public(session, entry)
+@@ -132,6 +238,10 @@ def delete_entry(
+     entry_id: uuid.UUID, *, session: SessionDep, current_user: CurrentUser
+ ) -> Message:
+     entry = owned(session, JournalEntry, entry_id, current_user)
++    audit.record(
++        session=session, user=current_user, entity_type="journal_entry",
++        entity_id=entry.id, action="delete", payload={"entry_type": entry.entry_type},
++    )
+     session.delete(entry)
+     session.commit()
+     return Message(message="Journal entry deleted")
+diff --git a/backend/app/models/enums.py b/backend/app/models/enums.py
+index ec6f87c..7c44a24 100644
+--- a/backend/app/models/enums.py
++++ b/backend/app/models/enums.py
+@@ -47,6 +47,7 @@ class EntryType(StrEnum):
+     DECISION = "decision"
+     IDEA = "idea"
+     LESSON = "lesson"
++    MONTHLY_REFLECTION = "monthly_reflection"
+ 
+ 
+ class ProjectStatus(StrEnum):
+diff --git a/backend/app/schemas/journal.py b/backend/app/schemas/journal.py
+index 5c3f71c..0d625f4 100644
+--- a/backend/app/schemas/journal.py
++++ b/backend/app/schemas/journal.py
+@@ -1,7 +1,8 @@
+ import uuid
+ from datetime import date, datetime
++from typing import Annotated, Literal
+ 
+-from pydantic import Field
++from pydantic import Field, model_validator
+ from sqlmodel import SQLModel
+ 
+ from app.models.enums import EntryType
+@@ -12,17 +13,35 @@ class JournalEntryCreate(SQLModel):
+     entry_date: date
+     entry_type: EntryType = EntryType.DAILY_REFLECTION
+     title: str | None = Field(default=None, max_length=200)
+-    content: str = Field(min_length=1)
++    content: str = ""
+     mood: int | None = Field(default=None, ge=1, le=5)
+     prompt_responses: dict | None = None
+     ai_processing_allowed: bool = False
+     dimension_ids: list[uuid.UUID] = []
+ 
++    @model_validator(mode="after")
++    def check_required_text(self):
++        # Achievements need a title and the story is optional; other entries need text.
++        if self.entry_type == EntryType.ACHIEVEMENT:
++            if not (self.title or "").strip():
++                raise ValueError("An achievement needs a title")
++        elif not self.content:
++            raise ValueError("Content is required")
++        return self
++
++
++class MonthlyReflection(SQLModel):
++    responses: dict[
++        Literal["proud", "surprised", "difficult", "grateful", "remember"],
++        Annotated[str, Field(max_length=4000)],
++    ]
++
+ 
+ class JournalEntryUpdate(SQLModel):
++    entry_date: date | None = None
+     entry_type: EntryType | None = None
+     title: str | None = Field(default=None, max_length=200)
+-    content: str | None = Field(default=None, min_length=1)
++    content: str | None = None
+     mood: int | None = Field(default=None, ge=1, le=5)
+     prompt_responses: dict | None = None
+     ai_processing_allowed: bool | None = None
+diff --git a/backend/tests/test_check_ins.py b/backend/tests/test_check_ins.py
+new file mode 100644
+index 0000000..6d17c57
+--- /dev/null
++++ b/backend/tests/test_check_ins.py
+@@ -0,0 +1,51 @@
++import uuid
++
++API = "/api/v1/journal"
++
++
++def _dimensions(client, headers):
++    return [d["id"] for d in client.get("/api/v1/dimensions", headers=headers).json()[:2]]
++
++
++def test_achievement_lifecycle_by_month(client, token_headers):
++    ids = _dimensions(client, token_headers)
++    body = {"entry_type": "achievement", "title": "Swam", "entry_date": "2019-02-28", "dimension_ids": ids}
++    made = client.post(API, headers=token_headers, json=body)
++    assert made.status_code == 201, made.text
++    assert made.json()["content"] == ""
++    assert made.json()["ai_processing_allowed"] is False
++    assert made.json()["created_at"][:4] != "2019"
++
++    def month(start, end):
++        return client.get(f"{API}/achievements?start={start}&end={end}", headers=token_headers).json()["data"]
++
++    assert sorted(month("2019-02-01", "2019-02-28")[0]["dimension_ids"]) == sorted(ids)
++    assert month("2019-03-01", "2019-03-31") == []
++    url = f"{API}/{made.json()['id']}"
++    edited = client.patch(url, headers=token_headers, json={"entry_date": "2019-03-01", "dimension_ids": ids[:1]})
++    assert edited.status_code == 200, edited.text
++    assert month("2019-03-01", "2019-03-31")[0]["dimension_ids"] == ids[:1]
++    assert client.patch(url, headers=token_headers, json={"title": " "}).status_code == 422
++    assert client.delete(url, headers=token_headers).status_code == 200
++    assert client.get(url, headers=token_headers).status_code == 404
++
++
++def test_rejects_unknown_dimension_and_missing_title(client, token_headers):
++    body = {"entry_type": "achievement", "title": "x", "entry_date": "2019-01-01"}
++    bad = {**body, "dimension_ids": [str(uuid.uuid4())]}
++    assert client.post(API, headers=token_headers, json=bad).status_code == 422
++    assert client.post(API, headers=token_headers, json={**body, "title": ""}).status_code == 422
++
++
++def test_achievements_require_sign_in(client):
++    assert client.get(f"{API}/achievements").status_code == 401
++
++
++def test_reflection_persists_and_stays_out_of_journal(client, token_headers):
++    url = f"{API}/reflections/2019-12"
++    for text in ("first", "second"):
++        assert client.put(url, headers=token_headers, json={"responses": {"proud": text}}).status_code == 200
++    assert client.get(url, headers=token_headers).json() == {"responses": {"proud": "second"}}
++    listed = client.get(API, headers=token_headers).json()["data"]
++    assert all(e["entry_type"] != "monthly_reflection" for e in listed)
++    assert client.get(f"{API}/reflections/2019-13", headers=token_headers).status_code == 422
+diff --git a/backend/tests/test_ownership.py b/backend/tests/test_ownership.py
+index 121bb04..f078c52 100644
+--- a/backend/tests/test_ownership.py
++++ b/backend/tests/test_ownership.py
+@@ -62,3 +62,32 @@ def test_habits_are_scoped_to_the_owner(client, token_headers, session):
+         headers={"Authorization": f"Bearer {token}"},
+     )
+     assert response.status_code == 404
++
++
++def test_achievements_are_scoped_to_the_owner(client, token_headers, session):
++    api = f"{settings.API_V1_STR}/journal"
++    entry = client.post(
++        api,
++        headers=token_headers,
++        json={"entry_type": "achievement", "title": "Private", "entry_date": "2018-05-05"},
++    ).json()
++    other = user_service.create_user(
++        session=session,
++        user_create=UserCreate(
++            email="memories@example.org",
++            password="another-password-789",
++            full_name="Other",
++        ),
++    )
++    token = security.create_access_token(
++        other.id,
++        expires_delta=timedelta(minutes=5),
++        password_hash=other.hashed_password,
++    )
++    headers = {"Authorization": f"Bearer {token}"}
++    url = f"{api}/{entry['id']}"
++    assert client.get(url, headers=headers).status_code == 404
++    assert client.patch(url, headers=headers, json={"title": "x"}).status_code == 404
++    assert client.delete(url, headers=headers).status_code == 404
++    listed = client.get(f"{api}/achievements", headers=headers).json()
++    assert listed["count"] == 0
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 83516f0..ea3f742 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -13,6 +13,7 @@ import { FoodPage } from "@/features/food/food-page"
+ import { FitnessPage } from "@/features/fitness/fitness-page"
+ import { HealthOverviewPage } from "@/features/health/health-overview-page"
+ import { JournalPage } from "@/features/journal/journal-page"
++import { CheckInsPage } from "@/features/check-ins/check-ins-page"
+ import { CoachPage } from "@/features/coach/coach-page"
+ import { ProgressPage } from "@/features/analytics/progress-page"
+ import { ProjectsPage } from "@/features/projects/projects-page"
+@@ -45,6 +46,7 @@ export default function App() {
+           <Route path="/fitness" element={<Navigate to="/health/fitness" replace />} />
+           <Route path="/food" element={<Navigate to="/health/food" replace />} />
+           <Route path="/journal" element={<JournalPage />} />
++          <Route path="/check-ins" element={<CheckInsPage />} />
+           <Route path="/coach" element={<CoachPage />} />
+           <Route path="/progress" element={<ProgressPage />} />
+           <Route path="/projects" element={<ProjectsPage />} />
+diff --git a/frontend/src/components/layout/nav.ts b/frontend/src/components/layout/nav.ts
+index d9d2150..c6527fd 100644
+--- a/frontend/src/components/layout/nav.ts
++++ b/frontend/src/components/layout/nav.ts
+@@ -8,6 +8,7 @@ import {
+   HeartPulse,
+   LayoutDashboard,
+   Layers,
++  CalendarHeart,
+   NotebookPen,
+   Repeat2,
+   Settings,
+@@ -40,6 +41,7 @@ export const NAV_GROUPS: NavGroup[] = [
+       { title: "Goals", url: "/goals", icon: Target, pageKey: "goals" },
+       { title: "Habits", url: "/habits", icon: Repeat2, pageKey: "habits" },
+       { title: "Journal", url: "/journal", icon: NotebookPen, pageKey: "journal" },
++      { title: "Check-ins", url: "/check-ins", icon: CalendarHeart, pageKey: "check-ins" },
+     ],
+   },
+   {
+diff --git a/frontend/src/features/check-ins/check-ins-page.tsx b/frontend/src/features/check-ins/check-ins-page.tsx
+new file mode 100644
+index 0000000..0426f25
+--- /dev/null
++++ b/frontend/src/features/check-ins/check-ins-page.tsx
+@@ -0,0 +1,204 @@
++import { useMemo, useState, type FormEvent } from "react"
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
++import { toast } from "sonner"
++import { EmptyState, ErrorState, Loading, PageHeader, SectionCard } from "@/components/common"
++import { Button } from "@/components/ui/button"
++import { Input } from "@/components/ui/input"
++import { Textarea } from "@/components/ui/textarea"
++import api, { errorMessage } from "@/lib/api"
++import { localDate, mixByDimension, monthRange, shiftMonth } from "@/lib/check-ins"
++import type { JournalEntry, LifeDimension, Page } from "@/types/api"
++
++type Entry = JournalEntry & { dimension_ids: string[] }
++const PROMPTS = {
++  proud: "What am I most proud of this month?",
++  surprised: "What surprised me about myself?",
++  difficult: "What did I do despite finding it difficult?",
++  grateful: "What experiences am I grateful for?",
++  remember: "What would I like to remember about this month?",
++}
++const monthName = (month: string, options: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" }) =>
++  new Date(`${month}-01T12:00:00`).toLocaleDateString("en-ZA", options)
++const dayName = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-ZA", { weekday: "long", day: "numeric", month: "long" })
++
++function useAchievements(start?: string, end?: string, enabled = true) {
++  return useQuery({
++    queryKey: ["achievements", start, end],
++    queryFn: async () => (await api.get<Page<Entry>>("/journal/achievements", { params: { start, end } })).data.data,
++    enabled,
++  })
++}
++
++function AchievementForm({ entry, date, dimensions, onDone }: { entry?: Entry; date: string; dimensions: LifeDimension[]; onDone: (month?: string) => void }) {
++  const client = useQueryClient()
++  const [title, setTitle] = useState(entry?.title ?? "")
++  const [content, setContent] = useState(entry?.content ?? "")
++  const [when, setWhen] = useState(entry?.entry_date ?? date)
++  const [picked, setPicked] = useState<string[]>(entry?.dimension_ids ?? [])
++  const [shared, setShared] = useState(entry?.ai_processing_allowed ?? false)
++  const save = useMutation({
++    mutationFn: () => {
++      const body = { entry_type: "achievement", title: title.trim(), content: content.trim(), entry_date: when, dimension_ids: picked, ai_processing_allowed: shared }
++      return entry ? api.patch(`/journal/${entry.id}`, body) : api.post("/journal", body)
++    },
++    onSuccess: () => { toast.success("Saved"); void client.invalidateQueries(); onDone(when.slice(0, 7)) },
++    onError: (e) => toast.error(errorMessage(e)),
++  })
++  function submit(e: FormEvent) { e.preventDefault(); if (title.trim() && when) save.mutate() }
++  return (
++    <SectionCard title={entry ? "Edit memory" : "Add achievement"}>
++      <form onSubmit={submit} className="space-y-3">
++        <label className="block text-sm">Title<Input autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
++        <label className="block text-sm">Story (optional)<Textarea value={content} onChange={(e) => setContent(e.target.value)} /></label>
++        <label className="block text-sm">Date it happened<Input type="date" required value={when} onChange={(e) => setWhen(e.target.value)} /></label>
++        <fieldset>
++          <legend className="mb-1 text-sm">Life dimensions (optional)</legend>
++          <div className="flex flex-wrap gap-2">
++            {dimensions.map((d) => (
++              <Button key={d.id} type="button" size="sm" variant={picked.includes(d.id) ? "default" : "outline"} aria-pressed={picked.includes(d.id)}
++                onClick={() => setPicked(picked.includes(d.id) ? picked.filter((id) => id !== d.id) : [...picked, d.id])}>{d.name}</Button>
++            ))}
++          </div>
++        </fieldset>
++        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />Let the AI coach read this one</label>
++        <div className="flex gap-2">
++          <Button type="submit" disabled={save.isPending || !title.trim()}>Save</Button>
++          <Button type="button" variant="ghost" onClick={() => onDone()}>Cancel</Button>
++        </div>
++      </form>
++    </SectionCard>
++  )
++}
++
++function MemoryCard({ entry, names, actions }: { entry: Entry; names: Map<string, string>; actions?: { edit: () => void; remove: () => void } }) {
++  return (
++    <li className="bg-card/80 space-y-1 rounded-2xl border p-4">
++      <p className="text-muted-foreground text-xs">{actions ? dayName(entry.entry_date) : `${dayName(entry.entry_date)} ${entry.entry_date.slice(0, 4)}`}</p>
++      <h3 className="text-base font-medium break-words">{entry.title || "Untitled"}</h3>
++      {entry.content ? <p className="text-sm break-words whitespace-pre-wrap">{entry.content}</p> : null}
++      {entry.dimension_ids.length ? <p className="text-muted-foreground text-xs">{entry.dimension_ids.map((id) => names.get(id)).filter(Boolean).join(" · ")}</p> : null}
++      {actions ? (
++        <div className="flex gap-2 pt-1">
++          <Button size="sm" variant="ghost" onClick={actions.edit}>Edit</Button>
++          <Button size="sm" variant="ghost" onClick={actions.remove}>Delete</Button>
++        </div>
++      ) : null}
++    </li>
++  )
++}
++
++function Reflection({ month }: { month: string }) {
++  const client = useQueryClient()
++  const [draft, setDraft] = useState<Record<string, string>>()
++  const saved = useQuery({ queryKey: ["reflection", month], queryFn: async () => (await api.get<{ responses: Record<string, string> }>(`/journal/reflections/${month}`)).data.responses })
++  const save = useMutation({
++    mutationFn: () => api.put(`/journal/reflections/${month}`, { responses: draft ?? {} }),
++    onSuccess: async () => { toast.success("Reflection saved"); await client.invalidateQueries({ queryKey: ["reflection", month] }); setDraft(undefined) },
++    onError: (e) => toast.error(errorMessage(e)),
++  })
++  const values = draft ?? saved.data ?? {}
++  return (
++    <SectionCard title="Monthly reflection" description="Answer any, or none.">
++      {saved.isError ? <ErrorState message={errorMessage(saved.error)} retry={() => saved.refetch()} /> : saved.isLoading ? <Loading rows={3} /> : (
++        <div className="space-y-3">
++          {Object.entries(PROMPTS).map(([key, prompt]) => (
++            <label key={key} className="block text-sm">{prompt}<Textarea maxLength={4000} value={values[key] ?? ""} onChange={(e) => setDraft({ ...values, [key]: e.target.value })} /></label>
++          ))}
++          <Button disabled={!draft || save.isPending} onClick={() => save.mutate()}>Save reflection</Button>
++        </div>
++      )}
++    </SectionCard>
++  )
++}
++
++function Remember({ names }: { names: Map<string, string> }) {
++  const past = useAchievements(undefined, monthRange(shiftMonth(localDate().slice(0, 7), -1)).end)
++  const [shown, setShown] = useState(4)
++  const mixed = useMemo(() => mixByDimension(past.data ?? []), [past.data])
++  if (past.isError) return <ErrorState message={errorMessage(past.error)} retry={() => past.refetch()} />
++  if (past.isLoading) return <Loading rows={3} />
++  if (!mixed.length) return <EmptyState title="Nothing from earlier months yet" description="Entries you record will be here to return to." />
++  return (
++    <div className="space-y-3">
++      <ul className="grid gap-3 md:grid-cols-2">{mixed.slice(0, shown).map((e) => <MemoryCard key={e.id} entry={e} names={names} />)}</ul>
++      {shown < mixed.length ? <Button variant="outline" onClick={() => setShown(shown + 4)}>Show more</Button> : null}
++    </div>
++  )
++}
++
++function Year({ year, setYear, open }: { year: number; setYear: (y: number) => void; open: (month: string) => void }) {
++  const entries = useAchievements(`${year}-01-01`, `${year}-12-31`)
++  return (
++    <SectionCard title="Yearly archive">
++      <div className="mb-3 flex items-center justify-between">
++        <Button size="sm" variant="outline" aria-label="Previous year" onClick={() => setYear(year - 1)}>‹</Button>
++        <strong>{year}</strong>
++        <Button size="sm" variant="outline" aria-label="Next year" onClick={() => setYear(year + 1)}>›</Button>
++      </div>
++      {entries.isError ? <ErrorState message={errorMessage(entries.error)} retry={() => entries.refetch()} /> : entries.isLoading ? <Loading rows={3} /> : (
++        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
++          {Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`).map((month) => (
++            <Button key={month} variant="outline" className="h-auto flex-col py-3" onClick={() => open(month)}>
++              <span>{monthName(month, { month: "short" })}</span>
++              <span className="text-muted-foreground text-xs">{entries.data?.filter((e) => e.entry_date.startsWith(month)).length || "–"}</span>
++            </Button>
++          ))}
++        </div>
++      )}
++    </SectionCard>
++  )
++}
++
++export function CheckInsPage() {
++  const today = localDate()
++  const [month, setMonth] = useState(today.slice(0, 7))
++  const [view, setView] = useState<"month" | "year" | "remember">("month")
++  const [year, setYear] = useState(Number(today.slice(0, 4)))
++  const [editing, setEditing] = useState<Entry | "new">()
++  const client = useQueryClient()
++  const { start, end } = monthRange(month)
++  const entries = useAchievements(start, end)
++  const dimensions = useQuery({ queryKey: ["dimensions"], queryFn: async () => (await api.get<LifeDimension[]>("/dimensions")).data })
++  const names = useMemo(() => new Map((dimensions.data ?? []).map((d) => [d.id, d.name])), [dimensions.data])
++  const remove = useMutation({
++    mutationFn: (id: string) => api.delete(`/journal/${id}`),
++    onSuccess: () => { toast.success("Deleted"); void client.invalidateQueries() },
++    onError: (e) => toast.error(errorMessage(e)),
++  })
++  const open = (next: string) => { setMonth(next); setView("month"); setEditing(undefined) }
++  const count = entries.data?.length ?? 0
++
++  return (
++    <div className="space-y-3">
++      <PageHeader title="Monthly check-ins" description="Things you did, lived through and want to remember." actions={<Button onClick={() => setEditing("new")}>Add achievement</Button>} />
++      <div className="flex flex-wrap gap-2">
++        {([["month", "Month"], ["year", "Year"], ["remember", "Remind me what I’ve accomplished"]] as const).map(([key, label]) => (
++          <Button key={key} size="sm" variant={view === key ? "secondary" : "ghost"} aria-pressed={view === key} onClick={() => setView(key)}>{label}</Button>
++        ))}
++      </div>
++      {editing ? (
++        <AchievementForm key={editing === "new" ? "new" : editing.id} entry={editing === "new" ? undefined : editing} date={month === today.slice(0, 7) ? today : start} dimensions={dimensions.data ?? []}
++          onDone={(saved) => { setEditing(undefined); if (saved) setMonth(saved) }} />
++      ) : null}
++      {view === "remember" ? <Remember names={names} /> : view === "year" ? <Year year={year} setYear={setYear} open={open} /> : (
++        <>
++          <div className="flex items-center justify-between gap-2">
++            <Button size="sm" variant="outline" aria-label="Previous month" onClick={() => open(shiftMonth(month, -1))}>‹</Button>
++            <div className="text-center">
++              <h2 className="text-lg">{monthName(month)}</h2>
++              {entries.data ? <p className="text-muted-foreground text-xs">{count} recorded</p> : null}
++            </div>
++            <Button size="sm" variant="outline" aria-label="Next month" onClick={() => open(shiftMonth(month, 1))}>›</Button>
++          </div>
++          {month.endsWith("-12") ? <Button variant="outline" className="w-full" onClick={() => { setYear(Number(month.slice(0, 4))); setView("year") }}>Look back over {month.slice(0, 4)}</Button> : null}
++          {entries.isError ? <ErrorState message={errorMessage(entries.error)} retry={() => entries.refetch()} /> : entries.isLoading ? <Loading rows={3} /> : count ? (
++            <ul className="space-y-3">
++              {entries.data!.map((e) => <MemoryCard key={e.id} entry={e} names={names} actions={{ edit: () => setEditing(e), remove: () => { if (window.confirm(`Delete “${e.title}”?`)) remove.mutate(e.id) } }} />)}
++            </ul>
++          ) : <EmptyState title="A quiet page" description="Add something whenever you like." />}
++          <Reflection key={month} month={month} />
++        </>
++      )}
++    </div>
++  )
++}
+diff --git a/frontend/src/lib/check-ins.test.ts b/frontend/src/lib/check-ins.test.ts
+new file mode 100644
+index 0000000..32544f7
+--- /dev/null
++++ b/frontend/src/lib/check-ins.test.ts
+@@ -0,0 +1,15 @@
++import { describe, expect, it } from "vitest"
++import { mixByDimension, monthRange, shiftMonth } from "./check-ins"
++
++describe("check-ins dates and mixing", () => {
++  it("handles year boundaries and leap years", () => {
++    expect(shiftMonth("2027-01", -1)).toBe("2026-12")
++    expect(monthRange("2028-02")).toEqual({ start: "2028-02-01", end: "2028-02-29" })
++  })
++  it("alternates dimensions without losing entries", () => {
++    const items = ["a", "a", "b", "b"].map((d) => ({ dimension_ids: [d] }))
++    const mixed = mixByDimension(items, () => 0.5)
++    expect(mixed).toHaveLength(4)
++    expect(mixed[0].dimension_ids[0]).not.toBe(mixed[1].dimension_ids[0])
++  })
++})
+diff --git a/frontend/src/lib/check-ins.ts b/frontend/src/lib/check-ins.ts
+new file mode 100644
+index 0000000..caedd9c
+--- /dev/null
++++ b/frontend/src/lib/check-ins.ts
+@@ -0,0 +1,31 @@
++const pad = (n: number) => String(n).padStart(2, "0")
++
++/** Local calendar date, so late evenings are not filed under another day. */
++export const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
++
++export function shiftMonth(month: string, by: number) {
++  const [y, m] = month.split("-").map(Number)
++  return localDate(new Date(y, m - 1 + by, 1)).slice(0, 7)
++}
++
++export function monthRange(month: string) {
++  const [y, m] = month.split("-").map(Number)
++  return { start: `${month}-01`, end: localDate(new Date(y, m, 0)) }
++}
++
++/** Shuffle, then take turns between life dimensions so the list is varied. */
++export function mixByDimension<T extends { dimension_ids: string[] }>(items: T[], random = Math.random): T[] {
++  const groups = new Map<string, T[]>()
++  for (const item of [...items].sort(() => random() - 0.5)) {
++    const key = item.dimension_ids[0] ?? ""
++    groups.set(key, [...(groups.get(key) ?? []), item])
++  }
++  const mixed: T[] = []
++  while (mixed.length < items.length) {
++    for (const group of groups.values()) {
++      const next = group.shift()
++      if (next) mixed.push(next)
++    }
++  }
++  return mixed
++}
